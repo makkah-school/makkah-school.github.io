@@ -39,8 +39,17 @@ a{color:inherit;text-decoration:none}
 .nav{display:flex;gap:4px}
 .nav a{color:rgba(255,255,255,.85);padding:8px 14px;border-radius:12px;font-weight:700;font-size:.9rem}
 .nav a:hover{background:rgba(255,255,255,.12);color:#fff}
-.nav a.cta{background:#fff;color:var(--navy)}
-@media(max-width:760px){.nav a:not(.cta){display:none}.brand small{display:none}}
+.nav .cta{background:#fff;color:var(--navy);border:0;padding:8px 16px;border-radius:12px;font:inherit;font-weight:800;font-size:.9rem;cursor:pointer;display:flex;align-items:center;gap:6px;box-shadow:0 6px 18px -8px rgba(0,0,0,.4)}
+.nav .cta{white-space:nowrap}.nav .cta .car{font-size:.7rem;transition:transform .2s}.login.open .cta .car{transform:rotate(180deg)}
+.login{position:relative}
+.login .menu{position:absolute;left:0;top:calc(100% + 10px);width:290px;background:#fff;border-radius:18px;padding:8px;box-shadow:0 22px 50px -12px rgba(10,30,45,.45);opacity:0;visibility:hidden;transform:translateY(-6px);transition:.18s;z-index:50}
+.login.open .menu{opacity:1;visibility:visible;transform:none}
+.login .menu a{display:flex!important;gap:12px;align-items:center;padding:11px 12px!important;border-radius:12px;color:var(--navy)!important;background:none}
+.login .menu a:hover{background:#f1f6f5}
+.login .menu a>span{width:40px;height:40px;border-radius:12px;background:#eef5f3;display:flex;align-items:center;justify-content:center;font-size:1.25rem;flex:none}
+.login .menu a:nth-child(1)>span{background:#f6e3e7}.login .menu a:nth-child(3)>span{background:#e2f2ea}
+.login .menu b{display:block;font-size:.95rem}.login .menu small{display:block;font-size:.75rem;color:#6b7680;font-weight:500;margin-top:2px}
+@media(max-width:760px){.nav>a{display:none}.nav .cta .lf{display:none}.login .menu{left:-6px;width:min(290px,calc(100vw - 30px))}.brand small{display:none}}
 
 /* ---------- الواجهة ---------- */
 .hero{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:center;color:#fff;overflow:hidden;
@@ -55,8 +64,8 @@ a{color:inherit;text-decoration:none}
 .orb.b{width:260px;height:260px;background:#c9a24a;bottom:8%;right:8%;opacity:.25;animation-delay:-6s}
 @keyframes float{50%{transform:translate(30px,-26px) scale(1.08)}}
 .hero .container{position:relative;width:100%;padding-top:90px;padding-bottom:120px}
-@media(max-height:780px) and (min-width:700px){.hero h1{font-size:3.1rem;margin:12px 0 8px}.hero p.lead{font-size:1rem;line-height:1.7;max-width:760px}.hero-btns{margin-top:16px}.btn{padding:11px 18px}.today{margin-top:20px}.today div{padding:10px 14px}.hero .container{padding-top:74px;padding-bottom:92px}}
-@media(max-width:560px){.hero .container{padding-top:84px;padding-bottom:104px}.hero h1{font-size:2.3rem;margin:14px 0 8px}.hero p.lead{font-size:.95rem;line-height:1.75}.hero-btns{margin-top:18px;gap:8px}.hero-btns .btn{padding:11px 14px;font-size:.9rem}.today{grid-template-columns:1fr 1fr!important;gap:8px;margin-top:20px}.today div:last-child{display:none}.today div{padding:9px 8px;border-radius:14px}.today div:last-child{grid-column:auto!important}.today small{font-size:.65rem}.today b{font-size:.8rem}}
+@media(max-height:780px) and (min-width:700px){.hero h1{font-size:3.1rem;margin:12px 0 8px}.hero p.lead{font-size:1rem;line-height:1.7;max-width:760px}.hero-btns{margin-top:16px}.btn{padding:11px 18px}.today{margin-top:20px}.today:not(.clk) div{padding:10px 14px}.hero .container{padding-top:74px;padding-bottom:92px}}
+@media(max-width:560px){.hero .container{padding-top:84px;padding-bottom:104px}.hero h1{font-size:2.3rem;margin:14px 0 8px}.hero p.lead{font-size:.95rem;line-height:1.75}.hero-btns{margin-top:18px;gap:8px}.hero-btns .btn{padding:11px 14px;font-size:.9rem}.today{grid-template-columns:1fr 1fr!important;gap:8px;margin-top:20px}.today:not(.clk) div:last-child{display:none}.today:not(.clk) div{padding:9px 8px;border-radius:14px}.today:not(.clk) div:last-child{grid-column:auto!important}.today small{font-size:.65rem}.today b{font-size:.8rem}}
 .chip{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);padding:7px 14px;border-radius:30px;font-size:.85rem;font-weight:700;backdrop-filter:blur(6px)}
 .chip i{width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px rgba(127,209,174,.25);animation:pulse 2s infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 8px rgba(127,209,174,0)}}
@@ -69,10 +78,22 @@ a{color:inherit;text-decoration:none}
 .btn.glass{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.25)}
 .btn:hover{transform:translateY(-2px)}
 .today{margin-top:46px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:640px}
-.today div{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:14px 16px;backdrop-filter:blur(6px)}
+/* الساعة الإلكترونية (نفس تصميم منصة مَعَاك) */
+.today.clk{display:inline-flex;align-items:center;gap:0;max-width:none;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:14px 6px;backdrop-filter:blur(6px)}
+.clk>*{padding:0 16px;white-space:nowrap}
+.clk .clk-t{direction:ltr;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:1.75rem;font-weight:700;letter-spacing:2px;color:rgba(255,255,255,.92);font-variant-numeric:tabular-nums}
+.clk .clk-t i{font-style:normal;color:#e9c46a;animation:clkb 1s step-end infinite;padding:0 1px}
+@keyframes clkb{0%,100%{opacity:1}50%{opacity:.1}}
+.clk .clk-div{width:1px;height:28px;background:rgba(255,255,255,.22);padding:0}
+.clk .clk-day{font-size:1.02rem;font-weight:800;color:#e9c46a}
+.clk .clk-h{font-size:.92rem;color:rgba(255,255,255,.78)}
+.clk .clk-g{font-size:.82rem;color:rgba(255,255,255,.55)}
+@media(max-width:860px){.clk .g{display:none}}
+@media(max-width:560px){.today.clk{display:flex;flex-wrap:wrap;justify-content:center;row-gap:6px;padding:12px 4px}.clk>*{padding:0 10px}.clk .clk-t{font-size:1.35rem;flex-basis:100%;text-align:center}.clk .clk-div:first-of-type{display:none}.clk .clk-day,.clk .clk-h{font-size:.85rem}}
+.today:not(.clk) div{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:14px 16px;backdrop-filter:blur(6px)}
 .today small{display:block;font-size:.75rem;opacity:.65;margin-bottom:4px}
 .today b{font-size:1.05rem;font-weight:800}
-@media(max-width:560px){.today{grid-template-columns:1fr 1fr}.today div:last-child{grid-column:1/-1}}
+@media(max-width:560px){.today:not(.clk){grid-template-columns:1fr 1fr}}
 .explore{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;color:rgba(255,255,255,.75);font-weight:700;font-size:.82rem;cursor:pointer;background:none;border:0;font-family:inherit;transition:.25s;z-index:2}
 .explore:hover{color:#fff;transform:translateX(-50%) translateY(-3px)}
 .explore.inflow{position:relative;left:auto;bottom:auto;transform:none;margin:26px auto 0}.explore.inflow:hover{transform:translateY(-3px)}
@@ -116,6 +137,9 @@ section{padding:80px 0}
 .tile.big li{display:flex;align-items:center;gap:10px;font-weight:500;font-size:.95rem;color:rgba(255,255,255,.9)}
 .tile.big li::before{content:"✓";width:22px;height:22px;border-radius:50%;background:rgba(127,209,174,.25);color:var(--mint);display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:900;flex:none}
 .tile.wide{grid-column:span 2}
+.tile.tch{color:#fff;border:0;background:linear-gradient(135deg,#5b0f1e 0%,#8c1d2f 50%,#c0394f 100%);box-shadow:0 14px 34px -14px rgba(140,29,47,.55)}
+.tile.tch::after{content:"";position:absolute;width:240px;height:240px;border-radius:50%;background:rgba(255,255,255,.14);top:-110px;left:-70px;z-index:-1}
+.tile.tch .ic{background:rgba(255,255,255,.18)}.tile.tch p{color:rgba(255,255,255,.9)}.tile.tch p b{color:#fff}.tile.tch .go{color:#fff}.tile.full{grid-column:1/-1}
 .tile.maak{background:linear-gradient(150deg,#3F2E63,#6B4C9A 60%,#8f73bd);color:#fff;border:0}
 .tile.maak p{color:rgba(255,255,255,.82)}.tile.maak .ic{background:rgba(255,255,255,.15)}.tile.maak .go{color:#fff}
 .tile.gold{background:linear-gradient(150deg,#fff8e7,#fff)}
@@ -124,7 +148,9 @@ section{padding:80px 0}
 @media(max-width:560px){.bento{grid-template-columns:1fr}.tile.big,.tile.wide{grid-column:auto}}
 
 /* الإعلانات */
-.news-wrap{display:grid;grid-template-columns:1.3fr 1fr;gap:18px}
+.news-wrap{display:grid;grid-template-columns:1.3fr 1fr;gap:18px}.news-wrap.one{grid-template-columns:1fr}
+.todaygrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
+.todaygrid .panel{display:flex;gap:16px;align-items:center;min-height:120px}
 @media(max-width:860px){.news-wrap{grid-template-columns:1fr}}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px}
 .panel h3{font-size:1.1rem;font-weight:900;color:var(--navy);margin-bottom:14px;display:flex;align-items:center;gap:8px}
@@ -185,10 +211,16 @@ footer .copy{width:100%;border-top:1px solid rgba(255,255,255,.08);padding-top:1
     </a>
     <nav class="nav">
       <a href="#services">الخدمات</a>
-      <a href="#news">الإعلانات</a>
+      <a href="#news" id="navNews">الإعلانات</a>
       <a href="#about">عن المدرسة</a>
-      <a href="circulars-admin.html">الإدارة</a>
-      <a class="cta" href="teacher.html">بوابة المعلم</a>
+      <div class="login" id="login">
+        <button class="cta" id="loginBtn" aria-haspopup="true" aria-expanded="false">🔐 <span class="lf">تسجيل </span>الدخول <span class="car">▾</span></button>
+        <div class="menu" role="menu">
+          <a href="teacher.html" role="menuitem"><span>👨‍🏫</span><div><b>بوابة المعلم</b><small>تعاميمك، جدولك، ملف إنجازك وطلباتك</small></div></a>
+          <a href="circulars-admin.html" role="menuitem"><span>🏛️</span><div><b>لوحة إدارة المدرسة</b><small>للمدير والمكلّفين بصلاحيات</small></div></a>
+          <a href="evidence.html" role="menuitem"><span>📁</span><div><b>ملف الشواهد</b><small>شواهد الأداء — برمز من المدير</small></div></a>
+        </div>
+      </div>
     </nav>
   </div>
 </header>
@@ -198,18 +230,26 @@ footer .copy{width:100%;border-top:1px solid rgba(255,255,255,.08);padding-top:1
   <div class="container">
     <span class="chip"><i></i><span id="greet">أهلاً بك</span></span>
     <h1>متوسطة <span>مكة المكرمة</span></h1>
-    <p class="lead">بوابة المدرسة الإلكترونية: التعاميم والتوقيع الإلكتروني، التقارير والشواهد، الإعلانات، وبرامج ذوي الإعاقة — في مكان واحد.</p>
+    <p class="lead">بوابة المدرسة الإلكترونية: التعاميم والتوقيع الإلكتروني، جداول المعلمين، الطلبات الإلكترونية، ملفات الإنجاز والشواهد، وبرامج ذوي الإعاقة — في مكان واحد.</p>
     <div class="hero-btns">
       <a class="btn light" href="teacher.html">🔐 دخول المعلم</a>
-      <a class="btn glass" href="#services">استعرض الخدمات</a>
+      <a class="btn glass" href="circulars-admin.html">🏛️ لوحة الإدارة</a>
       <a class="btn glass" href="https://makkah-special.github.io/" target="_blank" rel="noopener">منصة مَعَاك ↗</a>
     </div>
-    <div class="today">
-      <div><small>التاريخ الهجري</small><b id="hDate">—</b></div>
-      <div><small>اليوم</small><b id="dName">—</b></div>
-      <div><small>التاريخ الميلادي</small><b id="gDate">—</b></div>
+    <div class="today clk" aria-label="الساعة والتاريخ">
+      <div class="clk-t"><span id="ckH">00</span><i>:</i><span id="ckM">00</span><i>:</i><span id="ckS">00</span></div>
+      <span class="clk-div"></span><b class="clk-day" id="dName">—</b>
+      <span class="clk-div"></span><span class="clk-h" id="hDate">—</span>
+      <span class="clk-div g"></span><span class="clk-g g" id="gDate">—</span>
     </div>
     <button class="explore" id="explore" aria-label="اكتشف الخدمات" title="اكتشف الخدمات"><span class="mouse"></span><span class="chev"></span></button>
+  </div>
+</section>
+
+<section id="today" class="hide" style="padding-bottom:10px">
+  <div class="container">
+    <div class="sh rv"><div class="k">متجدد يومياً</div><h2>اليوم في المدرسة</h2></div>
+    <div class="todaygrid" id="xStrip"></div>
   </div>
 </section>
 
@@ -219,26 +259,22 @@ footer .copy{width:100%;border-top:1px solid rgba(255,255,255,.08);padding-top:1
     <div class="bento">
       <a class="tile big rv" href="circulars-admin.html">
         <div>
-          <div class="ic">📄</div>
-          <h3>التعاميم والتوقيع الإلكتروني</h3>
-          <p>بدل الكشوف الورقية: يصل التعميم لكل معلم على الواتساب، يقرأه ويوقّع بإصبعه، وتصل نسخة الإقرار لمدير المدرسة.</p>
+          <div class="ic">🏛️</div>
+          <h3>لوحة إدارة المدرسة</h3>
+          <p>مركز واحد لإدارة المدرسة إلكترونياً: من التعاميم والتوقيع إلى الجداول ومتابعة المنسوبين — بصلاحيات يوزّعها المدير على فريقه.</p>
           <ul>
-            <li>رابط خاص لكل منسوب</li>
-            <li>متابعة لحظية: من وقّع ومن لم يوقّع</li>
-            <li>كشف اطلاع PDF بالتواقيع والتواريخ</li>
+            <li>التعاميم والتوقيع الإلكتروني وكشوف الاطلاع</li>
+            <li>رفع الجدول العام وتوزيعه على المعلمين</li>
+            <li>الطلبات الإلكترونية والاستبيانات والتقويم</li>
+            <li>متابعة جاهزية ملفات الإنجاز</li>
           </ul>
         </div>
         <span class="go">دخول الإدارة</span>
       </a>
-      <a class="tile wide rv" href="teacher.html" style="background:linear-gradient(150deg,#e9f6f1,#fff)">
-        <div><div class="ic" style="background:#d4efe4">👨‍🏫</div><h3>بوابة المعلم</h3>
-        <p>دخول باسم مستخدم وكلمة مرور خاصة بكل معلم: تعاميمك المطلوب توقيعها، <b>ملف إنجازك</b> وشواهدك، وخدماتك في مكان واحد.</p></div>
+      <a class="tile wide rv tch" href="teacher.html">
+        <div><div class="ic">👨‍🏫</div><h3>بوابة المعلم</h3>
+        <p>دخول باسم مستخدم وكلمة مرور خاصة بكل معلم: تعاميمك المطلوب توقيعها، <b>جدولك</b>، <b>ملف إنجازك</b>، <b>مولّد التقارير</b>، وطلباتك الإلكترونية في مكان واحد.</p></div>
         <span class="go">تسجيل الدخول</span>
-      </a>
-      <a class="tile wide gold rv" href="reports.html">
-        <div><div class="ic">🗂️</div><h3>مولّد التقارير والشواهد</h3>
-        <p>اكتب بيانات الدرس أو الفعالية وارفع صورك، ويجهز لك تقرير PDF بالهوية الرسمية خلال دقيقة.</p></div>
-        <span class="go">أنشئ تقريرك</span>
       </a>
       <a class="tile maak rv" href="https://makkah-special.github.io/" target="_blank" rel="noopener">
         <div><div class="ic">🤝</div><h3>منصة مَعَاك</h3><p>قسم ذوي الإعاقة: الدمج الفكري ويسير التعليمي.</p></div>
@@ -248,20 +284,16 @@ footer .copy{width:100%;border-top:1px solid rgba(255,255,255,.08);padding-top:1
         <div><div class="ic" style="background:rgba(255,255,255,.15)">📁</div><h3>ملف الشواهد</h3><p style="color:rgba(255,255,255,.82)">شواهد الأداء المدرسي بمحاورها — الدخول بإذن المدير.</p></div>
         <span class="go" style="color:#fff">دخول برمز</span>
       </a>
-      <a class="tile wide rv" href="#news">
-        <div><div class="ic">📢</div><h3>الإعلانات والفعاليات</h3><p>آخر أخبار المدرسة ومواعيدها القادمة.</p></div>
-        <span class="go">تصفّح</span>
-      </a>
     </div>
   </div>
 </section>
 
 <section id="news" style="padding-top:20px">
   <div class="container">
-    <div class="sh rv"><div class="k">أخبار المدرسة</div><h2>الإعلانات والفعاليات</h2></div>
+    <div class="sh rv"><div class="k">أخبار المدرسة</div><h2>الإعلانات والتقويم</h2></div>
     <div class="news-wrap">
       <div class="panel rv"><h3>📢 آخر الإعلانات</h3><div class="news" id="newsList"><div class="empty">⏳ جارٍ التحميل...</div></div></div>
-      <div class="panel rv"><h3>📅 الفعاليات القادمة</h3><div class="news events" id="eventsList"><div class="empty">⏳ جارٍ التحميل...</div></div></div>
+      <div class="panel rv"><h3>📅 التقويم والمواعيد القادمة</h3><div class="news events" id="eventsList"><div class="empty">⏳ جارٍ التحميل...</div></div></div>
     </div>
   </div>
 </section>
@@ -291,7 +323,6 @@ footer .copy{width:100%;border-top:1px solid rgba(255,255,255,.08);padding-top:1
     <div class="links">
       <a href="circulars-admin.html">🔐 لوحة الإدارة</a>
       <a href="teacher.html">👨‍🏫 بوابة المعلم</a>
-      <a href="reports.html">🗂️ مولّد التقارير</a>
       <a href="evidence.html">📁 ملف الشواهد</a>
       <a href="https://makkah-special.github.io/" target="_blank" rel="noopener">🤝 منصة مَعَاك</a>
     </div>
@@ -634,7 +665,7 @@ function circStatus(sig, note){
 }
 
 /* ---------- الصلاحيات المفوّضة (يمنحها المدير من «المنسوبون») ---------- */
-const CIRC_PERMS = { circ:'📄 التعاميم والإعلانات', staff:'👥 المنسوبون وكلمات المرور', tt:'🗓️ الجداول المدرسية', pf:'🏆 متابعة ملفات الإنجاز', all:'⭐ صلاحيات كاملة مثل المدير' };
+const CIRC_PERMS = { circ:'📄 التعاميم والإعلانات', staff:'👥 المنسوبون وكلمات المرور', tt:'🗓️ رفع الجدول العام', req:'📨 الطلبات الإلكترونية (قبول/رفض)', tools:'✨ التقويم والتكريم والاستبيانات والمكتبة والمناسبات', pf:'🏆 متابعة ملفات الإنجاز', all:'⭐ صلاحيات كاملة مثل المدير' };
 function circHasPerm(t, p){ const a = (t && t.perms) || []; return a.includes('all') || a.includes(p); }
 
 /* =====================================================================
@@ -737,6 +768,39 @@ function circNameMatch(name, list){
   return { t: best, weak: bestS < 90 };
 }
 
+/* ---------- طباعة داخل الصفحة نفسها (بدون نافذة جديدة — مهم للآيفون والتطبيق المثبّت) ---------- */
+function circPrint(html, opt){
+  opt = opt || {};
+  let pa = document.getElementById('printArea'); if (!pa){ pa = document.createElement('div'); pa.id = 'printArea'; document.body.appendChild(pa); }
+  let st = document.getElementById('circPrintCss'); if (!st){ st = document.createElement('style'); st.id = 'circPrintCss'; document.head.appendChild(st); }
+  st.textContent = `@media print{@page{size:A4 ${opt.landscape ? 'landscape' : 'portrait'};margin:${opt.margin || '10mm'}} #printArea{color:#1d2b3a;font-family:Tajawal,Arial,sans-serif} #printArea *{-webkit-print-color-adjust:exact;print-color-adjust:exact}} ${opt.css || ''}`;
+  pa.innerHTML = html;
+  const done = () => { st.textContent = ''; window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  setTimeout(() => window.print(), 250);
+}
+
+/* =====================================================================
+   أدوات المدرسة: التقويم، معلم الأسبوع، الاستبيانات، الطلبات، المكتبة، المناسبات
+   الملفات: cal.json · honor.json · polls.json + polls/{id}/{staffId}.json · rq/{staffId}.json · lib.json + lib/ · occ.json
+   ===================================================================== */
+const CircX = (function(){
+  const g = async p => { try { return await Circ.getJSON(p); } catch(e){ return null; } };
+  const CAL_K = { exam:['📝','اختبارات','#a63d36'], event:['🎉','فعالية','#3a9a7e'], holiday:['🌴','إجازة','#2f7fa0'], meeting:['👥','اجتماع','#6b4c9a'], other:['📌','أخرى','#5b6b77'] };
+  const RQ_T = { leave:'🚪 استئذان', absence:'📅 إجازة اضطرارية', maint:'🔧 بلاغ صيانة', supply:'📦 طلب وسائل/أدوات', other:'📝 أخرى' };
+  const RQ_S = { pending:['⏳ قيد المراجعة','sent'], ok:['✅ مقبول','ok'], no:['❌ مرفوض','wait'] };
+  const OCC_T = { baby:'👶 مولود جديد', promo:'⭐ ترقية', retire:'🎓 تقاعد', wed:'💍 زواج', hajj:'🕋 حج', congrats:'🎉 تهنئة', condol:'🤲 عزاء' };
+  const LIB_C = ['نماذج', 'أدلة وتعاميم', 'خطط', 'اختبارات', 'أخرى'];
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const daysTo = iso => Math.round((new Date(iso + 'T00:00') - new Date(today() + 'T00:00')) / 864e5);
+  async function cal(){ const c = await g('cal.json'); if (c) return c;
+    return (CircTT.DEF.holidays || []).map((h, i) => ({ id:'h' + i, t:h.n, d:h.from, e:h.to, k:'holiday' })); }
+  async function probe(paths){ const out = []; for (let i = 0; i < paths.length; i += 12) out.push(...await Promise.all(paths.slice(i, i + 12).map(g))); return out; }
+  async function pollVotes(pid, staff){ const v = await probe(staff.map(t => `polls/${pid}/${t.id}.json`)); const r = {}; staff.forEach((t, i) => { if (v[i]) r[t.id] = v[i]; }); return r; }
+  async function allRequests(staff){ const v = await probe(staff.map(t => `rq/${t.id}.json`)); const out = []; staff.forEach((t, i) => (v[i] || []).forEach(r => out.push(Object.assign({ sid:t.id, sname:t.name, sphone:t.phone }, r)))); return out; }
+  return { g, CAL_K, RQ_T, RQ_S, OCC_T, LIB_C, today, daysTo, cal, probe, pollVotes, allRequests };
+})();
+
 </script>
 <script>
 const $ = id => document.getElementById(id);
@@ -747,15 +811,23 @@ const hijriParts = d => { const p = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-
 const hp = hijriParts(now);
 $('hDate').textContent = `${hp.d} ${hp.m} ${hp.y}هـ`;
 $('dName').textContent = now.toLocaleDateString('ar-SA', { weekday:'long' });
+(function tick(){ const d = new Date(), p = n => String(n).padStart(2, '0'); $('ckH').textContent = p(d.getHours()); $('ckM').textContent = p(d.getMinutes()); $('ckS').textContent = p(d.getSeconds());
+  if (d.getHours() === 0 && d.getMinutes() === 0 && d.getSeconds() === 0) location.reload(); setTimeout(tick, 1000 - d.getMilliseconds()); })();
 $('gDate').textContent = now.toLocaleDateString('ar-SA-u-nu-latn-ca-gregory', { day:'numeric', month:'long', year:'numeric' });
 $('yr').textContent = hp.y + 'هـ';
 const h = now.getHours();
 $('greet').textContent = h < 12 ? 'صباح الخير، يوم دراسي موفق' : h < 18 ? 'مساء الخير، أهلاً بك' : 'مساء النور، أهلاً بك';
 
+/* قائمة تسجيل الدخول */
+(() => { const L = $('login'), B = $('loginBtn');
+  B.onclick = e => { e.stopPropagation(); const o = L.classList.toggle('open'); B.setAttribute('aria-expanded', o); };
+  document.addEventListener('click', e => { if (!L.contains(e.target)) { L.classList.remove('open'); B.setAttribute('aria-expanded', false); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') L.classList.remove('open'); }); })();
+
 /* زر الاكتشاف: انتقال سلس للخدمات */
 document.getElementById('explore').onclick = () => {
   document.body.classList.add('leaving');
-  const target = document.getElementById('services');
+  const target = [...document.querySelectorAll('#today,#services')].find(x => !x.classList.contains('hide'));
   const start = scrollY, end = target.getBoundingClientRect().top + scrollY - 64, dur = 900, t0 = performance.now();
   const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const step = now => { const p = Math.min(1, (now - t0) / dur); scrollTo(0, start + (end - start) * ease(p)); if (p < 1) requestAnimationFrame(step); else setTimeout(() => document.body.classList.remove('leaving'), 200); };
@@ -778,6 +850,20 @@ function dateBox(iso){
   const d = new Date(iso + 'T12:00:00'); const p = hijriParts(d);
   return `<div class="n-date"><b>${p.d}</b><small>${p.m}</small></div>`;
 }
+/* اليوم في المدرسة: معلم الأسبوع + العدّاد التنازلي + آخر إعلان */
+const CAL_P = CircX.cal().catch(() => []);
+(async () => {
+  try {
+    const [H, C, N] = await Promise.all([CircX.g('honor.json'), CAL_P, CircX.g('news.json')]), td = CircX.today();
+    const nx = C.filter(e => (e.e || e.d) >= td).sort((a, b) => a.d.localeCompare(b.d))[0], c = H && H.cur, parts = [];
+    if (c) parts.push(`<div class="panel" style="background:linear-gradient(135deg,#fff8e6,#fff);border-color:#e9c46a"><div style="font-size:3rem">🏅</div><div><div style="font-size:.8rem;color:#8a6116;font-weight:800">معلم الأسبوع</div><div style="font-size:1.2rem;font-weight:900;color:var(--navy)">أ. ${Circ.esc(c.name)}</div><div style="font-size:.88rem;color:#556;margin-top:4px">${Circ.esc(c.reason)}</div></div></div>`);
+    if (nx){ const k = CircX.CAL_K[nx.k] || CircX.CAL_K.other, n = CircX.daysTo(nx.d);
+      parts.push(`<div class="panel" style="border-inline-start:5px solid ${k[2]}"><div style="text-align:center;min-width:78px"><div style="font-size:2.6rem;font-weight:900;color:${k[2]};line-height:1">${n > 0 ? n : '●'}</div><div style="font-size:.8rem;font-weight:800;color:${k[2]}">${n > 0 ? (n === 1 ? 'يوم' : 'يوماً') : 'الآن'}</div></div><div><div style="font-size:.8rem;color:${k[2]};font-weight:800">${k[0]} ${n > 0 ? 'باقي على' : 'جارٍ الآن'}</div><div style="font-size:1.15rem;font-weight:900;color:var(--navy)">${Circ.esc(nx.t)}</div><div style="font-size:.85rem;color:#667">${Circ.hijri(new Date(nx.d + 'T12:00'))}</div></div></div>`); }
+    const ln = (N || []).filter(x => x.type !== 'event').sort((a, b) => (b.pin - a.pin) || b.date.localeCompare(a.date))[0];
+    if (ln) parts.push(`<a class="panel" href="#news" style="color:inherit"><div style="font-size:2.6rem">📢</div><div><div style="font-size:.8rem;color:#2f7fa0;font-weight:800">${ln.pin ? '📌 ' : ''}آخر إعلان</div><div style="font-size:1.1rem;font-weight:900;color:var(--navy)">${Circ.esc(ln.title)}</div>${ln.body ? `<div style="font-size:.85rem;color:#667;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${Circ.esc(ln.body)}</div>` : ''}</div></a>`);
+    if (parts.length){ $('xStrip').innerHTML = parts.join(''); $('today').classList.remove('hide'); }
+  } catch(e){ console.warn(e); }
+})();
 (async () => {
   let items = [];
   try {
@@ -786,14 +872,19 @@ function dateBox(iso){
   } catch(e){ console.warn(e); }
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const news = items.filter(x => x.type !== 'event').sort((a, b) => (b.pin - a.pin) || b.date.localeCompare(a.date)).slice(0, 6);
-  const events = items.filter(x => x.type === 'event' && new Date(x.date + 'T23:59:00') >= today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
+  const cal = (await CAL_P).filter(e => new Date((e.e || e.d) + 'T23:59:00') >= today).map(e => ({ date: e.d, title: e.t, body: (CircX.CAL_K[e.k] || CircX.CAL_K.other)[0] + ' ' + (CircX.CAL_K[e.k] || CircX.CAL_K.other)[1] + (e.e && e.e !== e.d ? ' · حتى ' + Circ.hijri(new Date(e.e + 'T12:00')) : '') }));
+  const events = items.filter(x => x.type === 'event' && new Date(x.date + 'T23:59:00') >= today).concat(cal).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
+  const pN = $('newsList').closest('.panel'), pE = $('eventsList').closest('.panel');
+  pN.classList.toggle('hide', !news.length); pE.classList.toggle('hide', !events.length);
+  pN.parentElement.classList.toggle('one', !news.length || !events.length);
+  if (!news.length && !events.length){ $('news').classList.add('hide'); $('navNews').classList.add('hide'); }
   $('newsList').innerHTML = news.length ? news.map(n => `
     <div class="n-item ${n.pin ? 'pin' : ''}">${dateBox(n.date)}
       <div class="n-body"><span class="tag ${n.type}">${n.pin ? '📌 ' : ''}${TAGS[n.type] || 'إعلان'}</span><h4>${Circ.esc(n.title)}</h4>${n.body ? `<p>${Circ.esc(n.body)}</p>` : ''}</div></div>`).join('')
     : '<div class="empty">لا توجد إعلانات حالياً</div>';
   $('eventsList').innerHTML = events.length ? events.map(n => {
     const days = Math.round((new Date(n.date + 'T00:00:00') - today) / 864e5);
-    return `<div class="n-item">${dateBox(n.date)}<div class="n-body"><h4>${Circ.esc(n.title)}</h4>${n.body ? `<p>${Circ.esc(n.body)}</p>` : ''}<div class="countdown">${days === 0 ? '🟢 اليوم' : days === 1 ? '⏳ غداً' : `⏳ بعد ${days} أيام`}</div></div></div>`; }).join('')
+    return `<div class="n-item">${dateBox(n.date)}<div class="n-body"><h4>${Circ.esc(n.title)}</h4>${n.body ? `<p>${Circ.esc(n.body)}</p>` : ''}<div class="countdown">${days <= 0 ? '🟢 جارٍ الآن' : days === 1 ? '⏳ غداً' : `⏳ بعد ${days} يوماً`}</div></div></div>`; }).join('')
     : '<div class="empty">لا توجد فعاليات قادمة</div>';
 })();
 </script>

@@ -510,7 +510,7 @@ function circStatus(sig, note){
 }
 
 /* ---------- الصلاحيات المفوّضة (يمنحها المدير من «المنسوبون») ---------- */
-const CIRC_PERMS = { circ:'📄 التعاميم والإعلانات', staff:'👥 المنسوبون وكلمات المرور', tt:'🗓️ الجداول المدرسية', pf:'🏆 متابعة ملفات الإنجاز', all:'⭐ صلاحيات كاملة مثل المدير' };
+const CIRC_PERMS = { circ:'📄 التعاميم والإعلانات', staff:'👥 المنسوبون وكلمات المرور', tt:'🗓️ رفع الجدول العام', req:'📨 الطلبات الإلكترونية (قبول/رفض)', tools:'✨ التقويم والتكريم والاستبيانات والمكتبة والمناسبات', pf:'🏆 متابعة ملفات الإنجاز', all:'⭐ صلاحيات كاملة مثل المدير' };
 function circHasPerm(t, p){ const a = (t && t.perms) || []; return a.includes('all') || a.includes(p); }
 
 /* =====================================================================
@@ -612,6 +612,39 @@ function circNameMatch(name, list){
   if (!best || tie) return null;
   return { t: best, weak: bestS < 90 };
 }
+
+/* ---------- طباعة داخل الصفحة نفسها (بدون نافذة جديدة — مهم للآيفون والتطبيق المثبّت) ---------- */
+function circPrint(html, opt){
+  opt = opt || {};
+  let pa = document.getElementById('printArea'); if (!pa){ pa = document.createElement('div'); pa.id = 'printArea'; document.body.appendChild(pa); }
+  let st = document.getElementById('circPrintCss'); if (!st){ st = document.createElement('style'); st.id = 'circPrintCss'; document.head.appendChild(st); }
+  st.textContent = `@media print{@page{size:A4 ${opt.landscape ? 'landscape' : 'portrait'};margin:${opt.margin || '10mm'}} #printArea{color:#1d2b3a;font-family:Tajawal,Arial,sans-serif} #printArea *{-webkit-print-color-adjust:exact;print-color-adjust:exact}} ${opt.css || ''}`;
+  pa.innerHTML = html;
+  const done = () => { st.textContent = ''; window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  setTimeout(() => window.print(), 250);
+}
+
+/* =====================================================================
+   أدوات المدرسة: التقويم، معلم الأسبوع، الاستبيانات، الطلبات، المكتبة، المناسبات
+   الملفات: cal.json · honor.json · polls.json + polls/{id}/{staffId}.json · rq/{staffId}.json · lib.json + lib/ · occ.json
+   ===================================================================== */
+const CircX = (function(){
+  const g = async p => { try { return await Circ.getJSON(p); } catch(e){ return null; } };
+  const CAL_K = { exam:['📝','اختبارات','#a63d36'], event:['🎉','فعالية','#3a9a7e'], holiday:['🌴','إجازة','#2f7fa0'], meeting:['👥','اجتماع','#6b4c9a'], other:['📌','أخرى','#5b6b77'] };
+  const RQ_T = { leave:'🚪 استئذان', absence:'📅 إجازة اضطرارية', maint:'🔧 بلاغ صيانة', supply:'📦 طلب وسائل/أدوات', other:'📝 أخرى' };
+  const RQ_S = { pending:['⏳ قيد المراجعة','sent'], ok:['✅ مقبول','ok'], no:['❌ مرفوض','wait'] };
+  const OCC_T = { baby:'👶 مولود جديد', promo:'⭐ ترقية', retire:'🎓 تقاعد', wed:'💍 زواج', hajj:'🕋 حج', congrats:'🎉 تهنئة', condol:'🤲 عزاء' };
+  const LIB_C = ['نماذج', 'أدلة وتعاميم', 'خطط', 'اختبارات', 'أخرى'];
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const daysTo = iso => Math.round((new Date(iso + 'T00:00') - new Date(today() + 'T00:00')) / 864e5);
+  async function cal(){ const c = await g('cal.json'); if (c) return c;
+    return (CircTT.DEF.holidays || []).map((h, i) => ({ id:'h' + i, t:h.n, d:h.from, e:h.to, k:'holiday' })); }
+  async function probe(paths){ const out = []; for (let i = 0; i < paths.length; i += 12) out.push(...await Promise.all(paths.slice(i, i + 12).map(g))); return out; }
+  async function pollVotes(pid, staff){ const v = await probe(staff.map(t => `polls/${pid}/${t.id}.json`)); const r = {}; staff.forEach((t, i) => { if (v[i]) r[t.id] = v[i]; }); return r; }
+  async function allRequests(staff){ const v = await probe(staff.map(t => `rq/${t.id}.json`)); const out = []; staff.forEach((t, i) => (v[i] || []).forEach(r => out.push(Object.assign({ sid:t.id, sname:t.name, sphone:t.phone }, r)))); return out; }
+  return { g, CAL_K, RQ_T, RQ_S, OCC_T, LIB_C, today, daysTo, cal, probe, pollVotes, allRequests };
+})();
 
 </script>
 <script>
