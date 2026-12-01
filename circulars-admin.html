@@ -1465,7 +1465,7 @@ async function issuePw(i){
   } catch(e){ return alert('تعذّر الحفظ: ' + e.message); }
   renderStaff();
   const link = Circ.pageURL('teacher.html', {});
-  const msg = `السلام عليكم ورحمة الله وبركاته\nالأستاذ/ ${t.name}\n\nبيانات دخولك إلى بوابة المعلم – ${S.settings.school}:\n👤 اسم المستخدم: ${t.user}\n🔑 كلمة المرور: ${pw}\n\nرابط الدخول:\n${link}\n\nننصح بتغيير كلمة المرور بعد أول دخول.`;
+  const msg = `السلام عليكم ورحمة الله وبركاته\nالأستاذ/ ${t.name}\n\nبيانات دخولك إلى بوابة المعلم – ${S.settings.school}:\n👤 اسم المستخدم: ${t.user}${t.phone ? ' (أو رقم جوالك)' : ''}\n🔑 كلمة المرور: ${pw}\n\nرابط الدخول:\n${link}\n\nننصح بتغيير كلمة المرور بعد أول دخول.`;
   CRED = msg;
   $('credName').textContent = 'الأستاذ/ ' + t.name + (t.phone ? '' : ' — لا يوجد جوال مسجّل، انسخ البيانات وأرسلها يدوياً');
   $('credUser').textContent = t.user; $('credPw').textContent = pw;
