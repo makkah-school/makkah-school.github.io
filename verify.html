@@ -32,7 +32,8 @@ button,input,textarea,select{font-family:inherit;font-size:1rem}
 .card h2 .dot{width:9px;height:9px;border-radius:50%;background:var(--g)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
 label.f{display:block;font-size:.85rem;color:var(--g);font-weight:700;margin-bottom:5px}
-input[type=text],input[type=tel],input[type=password],input[type=date],textarea,select{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--txt);outline:none}
+input:not([type]),input[type=text],input[type=search],input[type=number],input[type=tel],input[type=password],input[type=date],input[type=time],textarea,select{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--txt);outline:none}
+input:not([type]):focus,input[type=search]:focus,input[type=number]:focus{border-color:var(--g)}
 input:focus,textarea:focus{border-color:var(--b)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;background:var(--n);color:#fff;text-decoration:none;font-size:.95rem;transition:.15s}
 .btn:active{transform:scale(.97)}
@@ -153,6 +154,13 @@ table.ttg td.free{color:#9aa6ad;font-weight:500}
 .occ-c .ft{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;border-top:1px dashed var(--line);padding-top:8px;font-size:.8rem;color:#6b7680}.occ-c .ac{display:flex;gap:4px;flex-wrap:wrap}
 @media(max-width:760px){.occ-types{grid-template-columns:repeat(4,1fr)}.occ-form{grid-template-columns:1fr}}
 
+/* أنواع التعاميم */
+.kinds{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:8px}
+.kinds button{display:flex;flex-direction:column;align-items:center;gap:2px;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px 4px;font:inherit;font-size:.78rem;font-weight:700;color:var(--mut);cursor:pointer}
+.kinds button span{font-size:1.25rem}.kinds button.on{border-color:var(--c);background:var(--bg);color:var(--c)}
+@media(max-width:520px){.kinds{grid-template-columns:repeat(3,1fr)}}
+.urg{display:flex;align-items:center;gap:8px;font-size:.88rem;font-weight:700;margin:4px 0 12px;cursor:pointer}.urg small{font-weight:400;color:var(--mut);font-size:.75rem}.urg input{width:18px;height:18px}
+.kflt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.kflt button{border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:5px 12px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer}.kflt button.on{background:var(--n);color:#fff;border-color:var(--n)}.kflt small{opacity:.7}
 /* مربع رفع الملفات */
 .dz{display:flex;align-items:center;gap:12px;border:2px dashed #c9d8d4;border-radius:14px;padding:14px 16px;background:#fafcfb;cursor:pointer;transition:.15s}
 .dz:hover,.dz.over{border-color:#3a9a7e;background:#eef7f3}.dz.has{border-style:solid;border-color:#3a9a7e;background:#eef7f3}
@@ -161,19 +169,13 @@ table.ttg td.free{color:#9aa6ad;font-weight:500}
 /* تبويبات لوحة الإدارة: قائمة جانبية على الكمبيوتر وشريط متمرّر على الجوال */
 .adm-shell{display:block}
 @media(min-width:1100px){
+  .wrap:has(>#vApp:not(.hide)){max-width:1260px}
   .adm-shell{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;align-items:start}
   .adm-shell>.tabs{position:sticky;top:14px;flex-direction:column;flex-wrap:nowrap;background:#fff;border:1px solid var(--line);border-radius:18px;padding:10px;gap:4px}
   .adm-shell>.tabs button{flex:none;text-align:right;border:0;padding:12px 14px;min-width:0}
   .adm-shell>.tabs button:not(.on):hover{background:#f1f6f5}
 }
 @media(max-width:1099px){.adm-shell>.tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:4px}.adm-shell>.tabs::-webkit-scrollbar{display:none}.adm-shell>.tabs button{flex:none;min-width:auto;white-space:nowrap;padding:10px 14px}}
-/* الوضع الليلي */
-@media screen{
-  html.dark{filter:invert(.92) hue-rotate(180deg);background:#0f1418}
-  html.dark img,html.dark video,html.dark canvas,html.dark iframe,html.dark .no-inv,html.dark [style*="background-image"]{filter:invert(1) hue-rotate(180deg)}
-}
-.thm{position:absolute;bottom:14px;left:14px;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.18);color:#fff;font-size:1rem;cursor:pointer;z-index:5}
-.top .nav .thm{position:static;border-color:var(--line,#ddd);background:transparent;color:inherit;margin-inline-start:6px}
 .qr-v{display:flex;gap:12px;align-items:center;margin-top:12px;padding:10px;border:1px dashed var(--line);border-radius:12px}.qr-v img{width:92px;height:92px;image-rendering:pixelated;flex:none}.qr-v small{display:block;color:var(--mut);font-size:.78rem;margin-top:3px}
 .qr-s{display:flex;align-items:center;gap:3mm}.qr-s img{width:22mm;height:22mm;image-rendering:pixelated}.qr-s span{font-size:8.5pt;color:#556}
 
@@ -728,20 +730,25 @@ const CircX = (function(){
   new MutationObserver(run).observe(document.documentElement, { childList:true, subtree:true });
 })();
 
-/* ---------- الوضع الليلي (يتبع الجهاز تلقائياً + زر يدوي) ---------- */
-(function(){
-  const K = 'mk_theme', get = () => { try { return localStorage.getItem(K); } catch(e){ return null; } };
-  const mq = matchMedia('(prefers-color-scheme: dark)');
-  const apply = () => { const v = get(), d = v ? v === 'dark' : mq.matches; document.documentElement.classList.toggle('dark', d); document.querySelectorAll('.thm').forEach(b => b.textContent = d ? '☀️' : '🌙'); };
-  apply(); mq.addEventListener && mq.addEventListener('change', apply);
-  window.circTheme = () => { const d = !document.documentElement.classList.contains('dark'); try { localStorage.setItem(K, d ? 'dark' : 'light'); } catch(e){} apply(); };
-  const add = () => { const h = document.querySelector('.hdr, .top .nav'); if (!h || h.querySelector('.thm')) return;
-    const b = document.createElement('button'); b.className = 'thm'; b.type = 'button'; b.title = 'الوضع الليلي'; b.onclick = circTheme; h.appendChild(b); apply(); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
-})();
 
 /* ---------- رمز QR للتحقق ---------- */
 function circQR(text, cell){ if (typeof qrcode !== 'function') return ''; const q = qrcode(0, 'M'); q.addData(unescape(encodeURIComponent(text))); q.make(); return q.createDataURL(cell || 4, 2); }
+
+/* ---------- أنواع التعاميم (حسب جهة الإصدار) ---------- */
+const CIRC_KINDS = {
+  min:{ i:'🏛️', n:'وزاري', l:'تعميم وزاري', d:'التعميم الوزاري', c:'#0f5c4a', bg:'#e3f3ec', num:true },
+  edu:{ i:'🏢', n:'إدارة التعليم بجدة', l:'تعميم الإدارة العامة للتعليم بجدة', d:'تعميم الإدارة العامة للتعليم بجدة', c:'#1f4f7a', bg:'#e6eff8', num:true },
+  off:{ i:'🏫', n:'مكتب التعليم', l:'تعميم مكتب التعليم', d:'تعميم مكتب التعليم', c:'#5a4a8c', bg:'#efebf8', num:true },
+  int:{ i:'📝', n:'داخلي', l:'تعميم داخلي', d:'التعميم الداخلي', c:'#8c5a10', bg:'#fbf1e0', num:false },
+  dec:{ i:'📌', n:'قرار / تكليف', l:'قرار إداري', d:'القرار الإداري', c:'#8c1d2f', bg:'#f8e8eb', num:false } };
+const circKind = c => CIRC_KINDS[c && c.kind] || null;
+function circTags(c, big){ const k = circKind(c), s = big ? 'font-size:.82rem;padding:3px 10px' : 'font-size:.7rem;padding:1px 8px';
+  return (c && c.urg ? `<span style="${s};border-radius:20px;font-weight:800;background:#fde8e6;color:#b42318;white-space:nowrap">🔴 عاجل</span> ` : '') +
+    (k ? `<span style="${s};border-radius:20px;font-weight:800;background:${k.bg};color:${k.c};white-space:nowrap">${k.i} ${k.n}</span>` : ''); }
+/* سطر المرجع: «تعميم وزاري رقم 125 · بتاريخ …» أو «تعميم داخلي · بتاريخ …» */
+function circRef(c, def){ const k = circKind(c), n = (c && c.number || '').trim();
+  return `${k ? (def ? k.d : k.l) : (def ? 'التعميم' : 'تعميم')}${n ? ' رقم ' + n : ''}${c && c.date ? ' · بتاريخ ' + c.date : ''}`; }
+function circNo(c){ const n = (c && c.number || '').trim(); return (n ? 'رقم ' + n + ' · ' : (circKind(c) && !circKind(c).num ? 'بدون رقم · ' : '')) + (c && c.date || ''); }
 
 </script>
 <script>
@@ -753,7 +760,7 @@ const box = (cls, ic, h, p, rows, extra) => { out.className = 'vbox ' + cls; out
     if (!CID) return box('bad', '⚠️', 'رابط غير مكتمل', 'امسح رمز QR الموجود على الوثيقة مرة أخرى.');
     const [meta, set] = await Promise.all([Circ.getJSON(`c/${CID}/meta.json`), Circ.settings()]);
     if (!meta || meta.deleted) return box('bad', '✕', 'الوثيقة غير موجودة', 'لم يُعثر على هذا التعميم في سجلات البوابة.');
-    const circRows = [['المدرسة', E(set.school)], ['التعميم', E(meta.title)], ['رقم التعميم', E(meta.number || '—') + ' · ' + E(meta.date)]];
+    const circRows = [['المدرسة', E(set.school)], ['التعميم', E(meta.title)], ['المرجع', E(circRef(meta))]];
     if (SID){
       const r = await Circ.getJSON(`c/${CID}/sig/${SID}.json`);
       const calc = r && r.signature ? (await Circ.sha(r.staffId + r.circularId + r.signedAt + r.signature.length)).slice(0, 12).toUpperCase() : '';

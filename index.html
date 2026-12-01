@@ -859,20 +859,25 @@ const CircX = (function(){
   new MutationObserver(run).observe(document.documentElement, { childList:true, subtree:true });
 })();
 
-/* ---------- الوضع الليلي (يتبع الجهاز تلقائياً + زر يدوي) ---------- */
-(function(){
-  const K = 'mk_theme', get = () => { try { return localStorage.getItem(K); } catch(e){ return null; } };
-  const mq = matchMedia('(prefers-color-scheme: dark)');
-  const apply = () => { const v = get(), d = v ? v === 'dark' : mq.matches; document.documentElement.classList.toggle('dark', d); document.querySelectorAll('.thm').forEach(b => b.textContent = d ? '☀️' : '🌙'); };
-  apply(); mq.addEventListener && mq.addEventListener('change', apply);
-  window.circTheme = () => { const d = !document.documentElement.classList.contains('dark'); try { localStorage.setItem(K, d ? 'dark' : 'light'); } catch(e){} apply(); };
-  const add = () => { const h = document.querySelector('.hdr, .top .nav'); if (!h || h.querySelector('.thm')) return;
-    const b = document.createElement('button'); b.className = 'thm'; b.type = 'button'; b.title = 'الوضع الليلي'; b.onclick = circTheme; h.appendChild(b); apply(); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
-})();
 
 /* ---------- رمز QR للتحقق ---------- */
 function circQR(text, cell){ if (typeof qrcode !== 'function') return ''; const q = qrcode(0, 'M'); q.addData(unescape(encodeURIComponent(text))); q.make(); return q.createDataURL(cell || 4, 2); }
+
+/* ---------- أنواع التعاميم (حسب جهة الإصدار) ---------- */
+const CIRC_KINDS = {
+  min:{ i:'🏛️', n:'وزاري', l:'تعميم وزاري', d:'التعميم الوزاري', c:'#0f5c4a', bg:'#e3f3ec', num:true },
+  edu:{ i:'🏢', n:'إدارة التعليم بجدة', l:'تعميم الإدارة العامة للتعليم بجدة', d:'تعميم الإدارة العامة للتعليم بجدة', c:'#1f4f7a', bg:'#e6eff8', num:true },
+  off:{ i:'🏫', n:'مكتب التعليم', l:'تعميم مكتب التعليم', d:'تعميم مكتب التعليم', c:'#5a4a8c', bg:'#efebf8', num:true },
+  int:{ i:'📝', n:'داخلي', l:'تعميم داخلي', d:'التعميم الداخلي', c:'#8c5a10', bg:'#fbf1e0', num:false },
+  dec:{ i:'📌', n:'قرار / تكليف', l:'قرار إداري', d:'القرار الإداري', c:'#8c1d2f', bg:'#f8e8eb', num:false } };
+const circKind = c => CIRC_KINDS[c && c.kind] || null;
+function circTags(c, big){ const k = circKind(c), s = big ? 'font-size:.82rem;padding:3px 10px' : 'font-size:.7rem;padding:1px 8px';
+  return (c && c.urg ? `<span style="${s};border-radius:20px;font-weight:800;background:#fde8e6;color:#b42318;white-space:nowrap">🔴 عاجل</span> ` : '') +
+    (k ? `<span style="${s};border-radius:20px;font-weight:800;background:${k.bg};color:${k.c};white-space:nowrap">${k.i} ${k.n}</span>` : ''); }
+/* سطر المرجع: «تعميم وزاري رقم 125 · بتاريخ …» أو «تعميم داخلي · بتاريخ …» */
+function circRef(c, def){ const k = circKind(c), n = (c && c.number || '').trim();
+  return `${k ? (def ? k.d : k.l) : (def ? 'التعميم' : 'تعميم')}${n ? ' رقم ' + n : ''}${c && c.date ? ' · بتاريخ ' + c.date : ''}`; }
+function circNo(c){ const n = (c && c.number || '').trim(); return (n ? 'رقم ' + n + ' · ' : (circKind(c) && !circKind(c).num ? 'بدون رقم · ' : '')) + (c && c.date || ''); }
 
 </script>
 <script>
