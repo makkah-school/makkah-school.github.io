@@ -178,6 +178,8 @@ table.ttg td.free{color:#9aa6ad;font-weight:500}
 .qr-v{display:flex;gap:12px;align-items:center;margin-top:12px;padding:10px;border:1px dashed var(--line);border-radius:12px}.qr-v img{width:92px;height:92px;image-rendering:pixelated;flex:none}.qr-v small{display:block;color:var(--mut);font-size:.78rem;margin-top:3px}
 .qr-s{display:flex;align-items:center;gap:3mm}.qr-s img{width:22mm;height:22mm;image-rendering:pixelated}.qr-s span{font-size:8.5pt;color:#556}
 
+.allok{background:#eef8f3;border:1px dashed #9fd3bb;color:#1f6b4f;border-radius:12px;padding:12px;text-align:center;font-weight:700}
+
 </style>
 <style>
 html,body{height:100%;overflow:hidden;background:#0d2233}
@@ -683,12 +685,12 @@ const CircX = (function(){
   /* أنواع المناسبات: [أيقونة، الاسم، عنوان البطاقة، لون غامق، لون فاتح، خلفية، زر التفاعل، يظهر في الرئيسية تلقائياً، نصوص مقترحة] */
   const OCC = {
     baby:   ['👶','مولود جديد','مبارك المولود','#b02a52','#f5a3b8','#fdecef','💐 هنّئ',false,['رُزق بمولود — جعله الله من مواليد السعادة وقرّة عين لوالديه.','رُزق بمولودة — جعلها الله من مواليد السعادة وقرّة عين لوالديها.','رُزق بتوأم — بارك الله له فيهما وجعلهما من الصالحين.']],
-    promo:  ['⭐','ترقية','مبارك الترقية','#8a6116','#f1cb6b','#fdf4dc','💐 هنّئ',true,['بمناسبة ترقيته — نسأل الله له دوام التوفيق والسداد.','بمناسبة حصوله على الرتبة الجديدة — مسيرة مشرّفة وتستاهل كل خير.']],
-    retire: ['🎓','تقاعد','شكراً لعطائك','#1e3a5f','#6f9cc9','#e8eef6','🙏 اشكره',true,['شكراً لعطائك سنوات في خدمة التعليم — بالتوفيق في مرحلتك الجديدة.','بصمتك باقية في كل طالب علّمته — شكراً من القلب.']],
+    promo:  ['⭐','ترقية','مبارك الترقية','#8a6116','#f1cb6b','#fdf4dc','💐 هنّئ',true,['بمناسبة ترقيته — نسأل الله له دوام التوفيق والسداد.','بمناسبة حصوله على الرتبة الجديدة — مسيرة مشرّفة وتستاهل كل خير.','ترقية مستحقة، وإلى مزيد من التميز ⭐']],
+    retire: ['🎓','تقاعد','شكراً لعطائك','#1e3a5f','#6f9cc9','#e8eef6','🙏 اشكره',true,['شكراً لعطائك سنوات في خدمة التعليم — بالتوفيق في مرحلتك الجديدة.','بصمتك باقية في كل طالب علّمته — شكراً من القلب.','رحلة عطاء تستحق الوفاء، شكراً لسنوات من الأثر 🎓']],
     wed:    ['💍','زواج','ألف مبروك','#6b4c9a','#c4a8e8','#f3ecfa','💐 هنّئ',false,['بمناسبة زواجه — بارك الله لهما وبارك عليهما وجمع بينهما في خير.']],
     hajj:   ['🕋','حج','حج مبرور','#1d6b4f','#7fd1ae','#e6f4ee','💐 هنّئ',false,['حجاً مبروراً وسعياً مشكوراً وذنباً مغفوراً.']],
     achv:   ['🏆','إنجاز','إنجاز مميز','#1f6f8b','#7cc6e0','#e6f3f8','👏 بارك له',true,['لحصوله على المركز الأول — فخورون بك.','لتميّزه وتكريمه من إدارة التعليم — إنجاز يشرّف المدرسة.']],
-    condol: ['🤲','عزاء','أحسن الله عزاءه','#4f5b63','#aab4bb','#eef0f1','🤲 عزِّ',false,['أحسن الله عزاءه وغفر لفقيده وألهم أهله الصبر والسلوان.']]
+    condol: ['🤲','عزاء','أحسن الله عزاءه','#4f5b63','#aab4bb','#eef0f1','🤲 عزِّ',false,['أحسن الله عزاءه وغفر لفقيده وألهم أهله الصبر والسلوان.','أحسن الله عزاءكم، وغفر لفقيدكم، وألهمكم الصبر والسلوان 🤲']]
   };
   const occOf = k => OCC[k === 'congrats' ? 'achv' : k] || OCC.achv;
   const OCC_T = Object.fromEntries(Object.entries(OCC).map(([k, v]) => [k, v[0] + ' ' + v[1]]));
@@ -770,6 +772,54 @@ function circRef(c, def){ const k = circKind(c), n = (c && c.number || '').trim(
   return `${k ? (def ? k.d : k.l) : (def ? 'التعميم' : 'تعميم')}${n ? ' رقم ' + n : ''}${c && c.date ? ' · بتاريخ ' + c.date : ''}`; }
 function circNo(c){ const n = (c && c.number || '').trim(); return (n ? 'رقم ' + n + ' · ' : (circKind(c) && !circKind(c).num ? 'بدون رقم · ' : '')) + (c && c.date || ''); }
 
+/* =====================================================================
+   CircMsg: نصوص البوابة (عبارات يومية، نصائح، مناسبات، إجازات)
+   ===================================================================== */
+const CircMsg = (function(){
+  const QUOTES = [
+    'المعلم الناجح لا يُعطي إجابات، بل يُشعل الأسئلة.', 'أثرك في طالب واحد قد يغيّر حياة كاملة.', 'التعليم رسالة قبل أن يكون مهنة.',
+    'كل يوم دراسي فرصة جديدة لصناعة أثر جميل.', 'الكلمة الطيبة من المعلم تبقى في ذاكرة الطالب سنوات.', 'الإتقان في العمل عبادة، وأنت أهلٌ لها.',
+    'قليلٌ دائم خيرٌ من كثيرٍ منقطع.', 'من علّم علماً فله أجر من عمل به.', 'خلف كل طالب ناجح معلمٌ آمن به.' ];
+  const TIPS = [ '💡 هل تعلم؟ تقدر تدخل البوابة برقم جوالك', '💡 ثبّت البوابة على جوالك وافتحها بضغطة', '💡 أضف شواهدك أول بأول عشان ما تتراكم',
+    '💡 جرس 🔔 الإشعارات يجمع لك كل جديد في مكان واحد', '💡 تقدر ترسل طلب استئذان أو إجازة من «طلب جديد» بدل الورق', '💡 رمز QR في إقرارك يثبت أنه أصلي لأي جهة' ];
+  const STUDENT = [ 'النظافة من الإيمان، حافظ على مدرستك 🌱', 'احترامك لمعلمك احترام لنفسك', 'حضورك المبكر بداية نجاحك ⏰', 'مدرستنا… بيتنا الثاني', 'نفخر بمعلمينا ونعتز بطلابنا' ];
+  const TICKER = [ 'مرحباً بزوار متوسطة مكة المكرمة', 'نفخر بمعلمينا ونعتز بطلابنا', 'مدرستنا… بيتنا الثاني' ];
+  /* مناسبات بالتاريخ الميلادي (تقريبية للهجرية — تُحدَّث سنوياً) */
+  const DAYS = [
+    { from:'09-21', to:'09-24', i:'🇸🇦', t:'اليوم الوطني', m:'دام عزك يا وطن 🇸🇦 — هي لنا دار' },
+    { from:'02-21', to:'02-22', i:'🏰', t:'يوم التأسيس', m:'يوم بدينا… فخر واعتزاز بالجذور' },
+    { from:'10-05', to:'10-05', i:'🕯️', t:'اليوم العالمي للمعلم', m:'شكراً لمن علّمنا حرفاً… كل عام وأنتم النور 🕯️' },
+    { from:'12-18', to:'12-18', i:'📖', t:'اليوم العالمي للغة العربية', m:'لغتنا هويتنا… فلنعتز بها 📖' },
+    { from:'04-07', to:'04-07', i:'🍎', t:'اليوم العالمي للصحة', m:'عقلك السليم في جسمك السليم 🍎' },
+    { from:'02-07', to:'03-08', i:'🌙', t:'شهر رمضان', m:'رمضان مبارك، أعاده الله علينا وعليكم بالخير 🌙', y:2027 } ];
+  const doy = d => Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
+  const md = d => String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const pick = (L, d, off) => L[(doy(d || new Date()) + (off || 0)) % L.length];
+  function special(d){ d = d || new Date(); const k = md(d); return DAYS.find(x => (!x.y || x.y === d.getFullYear()) && k >= x.from && k <= x.to) || null; }
+  /* رسالة الموسم: إجازة غداً / أول يوم بعد إجازة / خميس / بداية ونهاية الفصل */
+  function season(d){
+    d = d || new Date(); if (typeof CircTT === 'undefined') return null;
+    const cfg = CircTT.DEF, H = (cfg.holidays || []), iso = CircTT.iso, t = iso(d), y = new Date(d); y.setDate(y.getDate() - 1);
+    const back = h => { const b = new Date(h.to + 'T12:00'); do { b.setDate(b.getDate() + 1); } while (b.getDay() === 5 || b.getDay() === 6); return b; };
+    const bye = h => { const b = back(h); return `إجازة سعيدة للجميع 🌴 نلقاكم بإذن الله يوم ${b.toLocaleDateString('ar-SA', { weekday:'long' })} ${Circ.hijri(b)} بهمة متجددة`; };
+    const h0 = CircTT.holidayOn(cfg, d); if (h0) return { i:'🌴', t:h0.n, m:bye(h0) };
+    const hn = H.find(h => h.from > t && (new Date(h.from + 'T12:00') - d) / 864e5 <= 3.5 && d.getDay() <= 4);
+    if (hn) return { i:'🌴', t:'قبل ' + hn.n, m:bye(hn) };
+    const hb = H.find(h => { const e = new Date(h.to + 'T12:00'), g = (d - e) / 864e5; return g > 0 && g < 4.5; });
+    if (hb && d.getDay() <= 4) return { i:'🌿', t:'عودة من ' + hb.n, m:'حياكم الله من جديد 🌿 عوداً حميداً وبداية موفقة' };
+    const r = (cfg.ranges || [])[0]; if (r){ const g = (d - new Date(r.from + 'T00:00')) / 864e5; if (g >= 0 && g < 7) return { i:'✨', t:'بداية العام الدراسي', m:'عام دراسي جديد… صفحة بيضاء نكتب فيها أجمل الإنجازات ✨' }; }
+    if (d.getDay() === 4) return { i:'🤍', t:'ختام الأسبوع', m:'انتهى أسبوع حافل بالعطاء، شكراً لكل معلم ترك أثراً جميلاً هذا الأسبوع 🤍 نلقاكم الأحد بإذن الله.' };
+    return null;
+  }
+  function greet(d){ d = d || new Date(); const h = d.getHours();
+    if (d.getDay() === 4 && h >= 11) return 'ختام أسبوع موفق 🤍';
+    if (h < 12) return 'صباحك إنجاز يا أستاذ ☀️';
+    if (h < 15) return 'يعطيك العافية على يومك 🌿';
+    return 'مساء الخير 🌙'; }
+  function pfLine(p){ return p >= 100 ? 'ملفك جاهز 100%، عمل احترافي 👏' : p >= 45 ? 'أنت في منتصف الطريق، واصل 💪' : 'ابدأ ملفك اليوم، كل شاهد تضيفه خطوة لتقييم أفضل 🏆'; }
+  return { QUOTES, TIPS, STUDENT, TICKER, DAYS, quote: d => pick(QUOTES, d), tip: d => pick(TIPS, d, 3), student: d => pick(STUDENT, d, 1), special, season, greet, pfLine };
+})();
+
 </script>
 <script>
 
@@ -809,9 +859,14 @@ async function loadData(){
       S.push([`linear-gradient(135deg,${T[3]},${T[4]})`, `<div class="ic">${T[0]}</div><div class="k">${E(T[1])}</div><h2>أ. ${E(o.name)}</h2>${o.msg ? `<p>${E(o.msg)}</p>` : ''}`]); });
     const news = (N || []).filter(x => x.type !== 'event').sort((a, b) => (b.pin - a.pin) || b.date.localeCompare(a.date));
     news.slice(0, 3).forEach(x => S.push(['linear-gradient(135deg,#1f5a7a,#2f7fa0)', `<div class="ic">📢</div><div class="k">${x.pin ? '📌 ' : ''}إعلان</div><h2>${E(x.title)}</h2>${x.body ? `<p>${E(x.body.slice(0, 220))}</p>` : ''}`]));
-    if (!S.length) S.push(['linear-gradient(135deg,#1f7a5c,#3a9a7e)', `<div class="ic">🏫</div><h2>أهلاً بكم في ${E(set.school || 'المدرسة')}</h2><p>نحو بيئة تعليمية محفّزة ومتميّزة</p>`]);
+    const sp = CircMsg.special(), se = CircMsg.season();
+    if (sp) S.unshift(['linear-gradient(135deg,#0f5c4a,#3a9a7e)', `<div class="ic">${sp.i}</div><div class="k">${E(sp.t)}</div><h2>${E(sp.m)}</h2>`]);
+    else if (se) S.unshift(['linear-gradient(135deg,#123247,#2f7fa0)', `<div class="ic">${se.i}</div><div class="k">${E(se.t)}</div><h2 style="font-size:2em">${E(se.m)}</h2>`]);
+    S.push(['linear-gradient(135deg,#3a2f6b,#6b4c9a)', `<div class="ic">💬</div><div class="k">عبارة اليوم</div><h2 style="font-size:2.2em">❝ ${E(CircMsg.quote())} ❞</h2>`]);
+    S.push(['linear-gradient(135deg,#1f7a5c,#3a9a7e)', `<div class="ic">🌟</div><div class="k">رسالة لطلابنا</div><h2>${E(CircMsg.student())}</h2>`]);
+    if (S.length < 3) S.push(['linear-gradient(135deg,#1f5a7a,#2f7fa0)', `<div class="ic">🏫</div><h2>أهلاً بكم في ${E(set.school || 'المدرسة')}</h2><p>مدرسة تُعلّم… وبوابة تُيسّر</p>`]);
     SL = S; $('sl').innerHTML = S.map(([bg, h], i) => `<div style="background:${bg}" class="${i === 0 ? 'on' : ''}">${h}</div>`).join(''); cur = 0; dots();
-    if (news.length) $('tk').textContent = news.map(x => x.title).join('     ✦     ');
+    $('tk').textContent = [...news.map(x => x.title), ...CircMsg.TICKER, ...CircMsg.STUDENT].join('     ✦     ');
   } catch(e){ console.warn(e); }
 }
 function dots(){ $('dots').innerHTML = SL.length > 1 ? SL.map((_, i) => `<i class="${i === cur ? 'on' : ''}"></i>`).join('') : ''; }
