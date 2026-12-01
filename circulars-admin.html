@@ -1154,8 +1154,9 @@ async function start(delegate){
   } catch(e){ alert('تعذّر الاتصال بقاعدة البيانات: ' + e.message); return; }
   if (delegate){
     const t = S.staff.find(x => x.id === delegate.id);
-    if (!t || !(t.perms || []).length){ $('vApp').classList.add('hide'); $('vLogin').classList.remove('hide'); toast('لا توجد لديك صلاحيات إدارية'); return; }
-    S.me = { full: circHasPerm(t, 'all'), id: t.id, name: 'أ. ' + t.name, perms: t.perms };
+    if (delegate.dev){ S.me = { full: true, id: 'dev', name: '🛠️ المطوّر — أ. سعد سالم الزهراني', perms: ['all'] }; }
+    else if (!t || !(t.perms || []).length){ $('vApp').classList.add('hide'); $('vLogin').classList.remove('hide'); toast('لا توجد لديك صلاحيات إدارية'); return; }
+    else S.me = { full: circHasPerm(t, 'all'), id: t.id, name: 'أ. ' + t.name, perms: t.perms };
   }
   applyPerms();
   setTimeout(() => xBadges().catch(() => {}), 1500);
@@ -1166,7 +1167,7 @@ async function start(delegate){
 if (Circ.DEMO) $('demoNote').classList.remove('hide');
 { const sT = Circ.session('teacher');
   if (sessionStorage.getItem('circ_ok') && Circ.session('admin')) start();
-  else { sessionStorage.removeItem('circ_ok'); if (sT) (async () => { const t = (await Circ.staff()).find(x => x.id === sT.id); if (t && (t.perms || []).length) start(sT); })(); } }
+  else { sessionStorage.removeItem('circ_ok'); if (sT) (async () => { const t = (await Circ.staff()).find(x => x.id === sT.id); if (sT.dev || (t && (t.perms || []).length)) start(sT); })(); } }
 function adminLogout(){ if (!S.me.id){ sessionStorage.removeItem('circ_ok'); Circ.logout('admin'); location.href = location.pathname; } else location.href = 'teacher.html'; }
 function admShell(){
   const tabs = document.querySelector('#vApp .tabs'); if (!tabs || tabs.parentElement.classList.contains('adm-body')) return;
