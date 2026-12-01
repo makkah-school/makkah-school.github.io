@@ -136,6 +136,48 @@ table.ttg td.free{color:#9aa6ad;font-weight:500}
 #printArea table.ttg{min-width:0;font-size:9.5pt}#printArea table.ttg td{height:14mm;border:.3mm solid #b9c9c4}#printArea table.ttg th{font-size:9pt}
 #printArea table.ttg th.dh{width:20mm}
 
+/* مناسبات الزملاء */
+.occ-types{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:14px}
+.occ-types button{border:2px solid transparent;background:var(--bg);color:var(--c);border-radius:14px;padding:10px 4px;font:inherit;font-weight:800;font-size:.85rem;cursor:pointer;transition:.15s}
+.occ-types button i{display:block;font-style:normal;font-size:1.6rem;margin-bottom:2px}.occ-types button:hover{transform:translateY(-2px)}
+.occ-types button.on{border-color:var(--c);box-shadow:0 6px 16px -8px var(--c)}
+.occ-form{display:grid;grid-template-columns:1fr 1.1fr;gap:18px}
+.occ-search{position:relative}.occ-sug{position:absolute;inset-inline:0;top:100%;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px -10px rgba(0,0,0,.25);z-index:20;padding:4px;margin-top:4px}
+.occ-sug button{display:block;width:100%;text-align:right;border:0;background:none;padding:9px 10px;border-radius:9px;font:inherit;font-weight:700;cursor:pointer}.occ-sug button:hover{background:#f1f6f5}.occ-sug small{display:block;color:#7b8790;font-weight:500;font-size:.75rem}
+.occ-pub{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:.88rem;background:#f4f8f7;border-radius:12px;padding:10px}.occ-pub small{display:block;color:#7b8790;font-size:.75rem}
+.occ-g{border-radius:20px;padding:22px;color:#fff;position:relative;overflow:hidden;min-height:200px}.occ-g::after{content:"";position:absolute;width:190px;height:190px;border-radius:50%;background:rgba(255,255,255,.13);top:-80px;left:-60px}
+.occ-g .em{font-size:2.6rem}.occ-g h3{font-size:1.3rem;font-weight:900;margin:6px 0 2px}.occ-g b{font-size:1.05rem}.occ-g p{font-size:.92rem;opacity:.93;line-height:1.7;margin-top:6px}.occ-g .sch{font-size:.75rem;opacity:.8;margin-top:10px}
+.occ-wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.occ-c{border:1px solid var(--line);border-top:4px solid var(--c);border-radius:16px;padding:14px;background:#fff}
+.occ-c .top{display:flex;gap:10px;align-items:center}.occ-c .ic{width:44px;height:44px;border-radius:13px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex:none}
+.occ-c b{display:block;font-size:.98rem}.occ-c small{display:block;color:#6b7680;font-size:.76rem}.occ-c .msg{font-size:.86rem;color:#334;margin:10px 0;line-height:1.6}
+.occ-c .ft{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;border-top:1px dashed var(--line);padding-top:8px;font-size:.8rem;color:#6b7680}.occ-c .ac{display:flex;gap:4px;flex-wrap:wrap}
+@media(max-width:760px){.occ-types{grid-template-columns:repeat(4,1fr)}.occ-form{grid-template-columns:1fr}}
+
+/* مربع رفع الملفات */
+.dz{display:flex;align-items:center;gap:12px;border:2px dashed #c9d8d4;border-radius:14px;padding:14px 16px;background:#fafcfb;cursor:pointer;transition:.15s}
+.dz:hover,.dz.over{border-color:#3a9a7e;background:#eef7f3}.dz.has{border-style:solid;border-color:#3a9a7e;background:#eef7f3}
+.dz-i{font-size:1.6rem}.dz-t b{display:block;font-size:.92rem;color:var(--n)}.dz-t small{color:#7b8790;font-size:.76rem}
+.dz .dz-in{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+/* تبويبات لوحة الإدارة: قائمة جانبية على الكمبيوتر وشريط متمرّر على الجوال */
+.adm-shell{display:block}
+@media(min-width:1100px){
+  .adm-shell{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;align-items:start}
+  .adm-shell>.tabs{position:sticky;top:14px;flex-direction:column;flex-wrap:nowrap;background:#fff;border:1px solid var(--line);border-radius:18px;padding:10px;gap:4px}
+  .adm-shell>.tabs button{flex:none;text-align:right;border:0;padding:12px 14px;min-width:0}
+  .adm-shell>.tabs button:not(.on):hover{background:#f1f6f5}
+}
+@media(max-width:1099px){.adm-shell>.tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:4px}.adm-shell>.tabs::-webkit-scrollbar{display:none}.adm-shell>.tabs button{flex:none;min-width:auto;white-space:nowrap;padding:10px 14px}}
+/* الوضع الليلي */
+@media screen{
+  html.dark{filter:invert(.92) hue-rotate(180deg);background:#0f1418}
+  html.dark img,html.dark video,html.dark canvas,html.dark iframe,html.dark .no-inv,html.dark [style*="background-image"]{filter:invert(1) hue-rotate(180deg)}
+}
+.thm{position:absolute;bottom:14px;left:14px;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.18);color:#fff;font-size:1rem;cursor:pointer;z-index:5}
+.top .nav .thm{position:static;border-color:var(--line,#ddd);background:transparent;color:inherit;margin-inline-start:6px}
+.qr-v{display:flex;gap:12px;align-items:center;margin-top:12px;padding:10px;border:1px dashed var(--line);border-radius:12px}.qr-v img{width:92px;height:92px;image-rendering:pixelated;flex:none}.qr-v small{display:block;color:var(--mut);font-size:.78rem;margin-top:3px}
+.qr-s{display:flex;align-items:center;gap:3mm}.qr-s img{width:22mm;height:22mm;image-rendering:pixelated}.qr-s span{font-size:8.5pt;color:#556}
+
 </style>
 <style>
 :root{--ink:#0f2a3d}
@@ -712,7 +754,18 @@ const CircX = (function(){
   const CAL_K = { exam:['📝','اختبارات','#a63d36'], event:['🎉','فعالية','#3a9a7e'], holiday:['🌴','إجازة','#2f7fa0'], meeting:['👥','اجتماع','#6b4c9a'], other:['📌','أخرى','#5b6b77'] };
   const RQ_T = { leave:'🚪 استئذان', absence:'📅 إجازة اضطرارية', maint:'🔧 بلاغ صيانة', supply:'📦 طلب وسائل/أدوات', other:'📝 أخرى' };
   const RQ_S = { pending:['⏳ قيد المراجعة','sent'], ok:['✅ مقبول','ok'], no:['❌ مرفوض','wait'] };
-  const OCC_T = { baby:'👶 مولود جديد', promo:'⭐ ترقية', retire:'🎓 تقاعد', wed:'💍 زواج', hajj:'🕋 حج', congrats:'🎉 تهنئة', condol:'🤲 عزاء' };
+  /* أنواع المناسبات: [أيقونة، الاسم، عنوان البطاقة، لون غامق، لون فاتح، خلفية، زر التفاعل، يظهر في الرئيسية تلقائياً، نصوص مقترحة] */
+  const OCC = {
+    baby:   ['👶','مولود جديد','مبارك المولود','#b02a52','#f5a3b8','#fdecef','💐 هنّئ',false,['رُزق بمولود — جعله الله من مواليد السعادة وقرّة عين لوالديه.','رُزق بمولودة — جعلها الله من مواليد السعادة وقرّة عين لوالديها.','رُزق بتوأم — بارك الله له فيهما وجعلهما من الصالحين.']],
+    promo:  ['⭐','ترقية','مبارك الترقية','#8a6116','#f1cb6b','#fdf4dc','💐 هنّئ',true,['بمناسبة ترقيته — نسأل الله له دوام التوفيق والسداد.','بمناسبة حصوله على الرتبة الجديدة — مسيرة مشرّفة وتستاهل كل خير.']],
+    retire: ['🎓','تقاعد','شكراً لعطائك','#1e3a5f','#6f9cc9','#e8eef6','🙏 اشكره',true,['شكراً لعطائك سنوات في خدمة التعليم — بالتوفيق في مرحلتك الجديدة.','بصمتك باقية في كل طالب علّمته — شكراً من القلب.']],
+    wed:    ['💍','زواج','ألف مبروك','#6b4c9a','#c4a8e8','#f3ecfa','💐 هنّئ',false,['بمناسبة زواجه — بارك الله لهما وبارك عليهما وجمع بينهما في خير.']],
+    hajj:   ['🕋','حج','حج مبرور','#1d6b4f','#7fd1ae','#e6f4ee','💐 هنّئ',false,['حجاً مبروراً وسعياً مشكوراً وذنباً مغفوراً.']],
+    achv:   ['🏆','إنجاز','إنجاز مميز','#1f6f8b','#7cc6e0','#e6f3f8','👏 بارك له',true,['لحصوله على المركز الأول — فخورون بك.','لتميّزه وتكريمه من إدارة التعليم — إنجاز يشرّف المدرسة.']],
+    condol: ['🤲','عزاء','أحسن الله عزاءه','#4f5b63','#aab4bb','#eef0f1','🤲 عزِّ',false,['أحسن الله عزاءه وغفر لفقيده وألهم أهله الصبر والسلوان.']]
+  };
+  const occOf = k => OCC[k === 'congrats' ? 'achv' : k] || OCC.achv;
+  const OCC_T = Object.fromEntries(Object.entries(OCC).map(([k, v]) => [k, v[0] + ' ' + v[1]]));
   const LIB_C = ['نماذج', 'أدلة وتعاميم', 'خطط', 'اختبارات', 'أخرى'];
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const daysTo = iso => Math.round((new Date(iso + 'T00:00') - new Date(today() + 'T00:00')) / 864e5);
@@ -721,8 +774,70 @@ const CircX = (function(){
   async function probe(paths){ const out = []; for (let i = 0; i < paths.length; i += 12) out.push(...await Promise.all(paths.slice(i, i + 12).map(g))); return out; }
   async function pollVotes(pid, staff){ const v = await probe(staff.map(t => `polls/${pid}/${t.id}.json`)); const r = {}; staff.forEach((t, i) => { if (v[i]) r[t.id] = v[i]; }); return r; }
   async function allRequests(staff){ const v = await probe(staff.map(t => `rq/${t.id}.json`)); const out = []; staff.forEach((t, i) => (v[i] || []).forEach(r => out.push(Object.assign({ sid:t.id, sname:t.name, sphone:t.phone }, r)))); return out; }
-  return { g, CAL_K, RQ_T, RQ_S, OCC_T, LIB_C, today, daysTo, cal, probe, pollVotes, allRequests };
+  /* بطاقة تهنئة صورة (1080×1080) للمشاركة في قروب المعلمين */
+  async function occCard(o, school, logo){
+    const T = occOf(o.k), cv = document.createElement('canvas'); cv.width = cv.height = 1080; const x = cv.getContext('2d');
+    try { await document.fonts.load('900 60px Tajawal'); await document.fonts.load('500 40px Tajawal'); } catch(e){}
+    const g = x.createLinearGradient(0, 0, 1080, 1080); g.addColorStop(0, T[3]); g.addColorStop(1, T[4]); x.fillStyle = g; x.fillRect(0, 0, 1080, 1080);
+    x.fillStyle = 'rgba(255,255,255,.12)'; x.beginPath(); x.arc(120, 80, 330, 0, 7); x.fill(); x.beginPath(); x.arc(1000, 1040, 260, 0, 7); x.fill();
+    x.fillStyle = 'rgba(255,255,255,.95)'; x.beginPath(); x.roundRect ? x.roundRect(70, 70, 940, 940, 48) : x.rect(70, 70, 940, 940); x.fill();
+    x.direction = 'rtl'; x.textAlign = 'center'; x.fillStyle = T[3];
+    if (logo){ try { const im = new Image(); im.src = logo; await im.decode(); const w = 230, h = w * im.height / im.width; x.save(); x.filter = 'brightness(0) saturate(100%)'; x.globalAlpha = .55; x.drawImage(im, 540 - w / 2, 120, w, h); x.restore(); } catch(e){} }
+    x.font = '150px serif'; x.fillText(T[0], 540, 400);
+    x.font = '900 76px Tajawal, sans-serif'; x.fillText(T[2], 540, 520);
+    x.fillStyle = '#123247'; x.font = '800 58px Tajawal, sans-serif'; x.fillText('أ. ' + o.name, 540, 620);
+    x.fillStyle = '#3d4b55'; x.font = '500 38px Tajawal, sans-serif';
+    const words = String(o.msg || '').split(' '), lines = []; let l = '';
+    words.forEach(w => { const t = l ? l + ' ' + w : w; if (x.measureText(t).width > 800 && l){ lines.push(l); l = w; } else l = t; }); if (l) lines.push(l);
+    lines.slice(0, 4).forEach((s, i) => x.fillText(s, 540, 710 + i * 58));
+    x.fillStyle = T[3]; x.font = '700 34px Tajawal, sans-serif'; x.fillText('أسرة ' + school, 540, 960);
+    return new Promise(ok => cv.toBlob(ok, 'image/png'));
+  }
+  async function occShare(o, school, logo){
+    const b = await occCard(o, school, logo), f = new File([b], 'تهنئة-' + o.name.split(' ')[0] + '.png', { type:'image/png' });
+    if (navigator.canShare && navigator.canShare({ files:[f] })){ try { await navigator.share({ files:[f], title: occOf(o.k)[2] }); return; } catch(e){ if (e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.name; a.click();
+  }
+  return { occCard, occShare, g, CAL_K, RQ_T, RQ_S, OCC, occOf, OCC_T, LIB_C, today, daysTo, cal, probe, pollVotes, allRequests };
 })();
+
+/* ---------- مربع رفع ملفات عربي (يستبدل «Choose File» تلقائياً) ---------- */
+(function(){
+  function wrap(inp){
+    if (inp.dataset.dz || inp.hidden || inp.closest('.dz')) return; inp.dataset.dz = '1';
+    const z = document.createElement('label'); z.className = 'dz';
+    const hint = /pdf/.test(inp.accept) && /image/.test(inp.accept) ? 'PDF أو صورة' : /pdf/.test(inp.accept) ? 'PDF' : /image/.test(inp.accept) ? 'صورة' : 'أي ملف';
+    z.innerHTML = `<span class="dz-i">📎</span><span class="dz-t"><b>اسحب الملف هنا أو اضغط للاختيار</b><small>${hint}</small></span>`;
+    inp.parentNode.insertBefore(z, inp); z.appendChild(inp); inp.classList.add('dz-in');
+    const show = () => { const f = inp.files && inp.files[0]; z.classList.toggle('has', !!f);
+      z.querySelector('.dz-t').innerHTML = f ? `<b>✓ ${Circ.esc(f.name)}</b><small>${Math.max(1, Math.round(f.size / 1024))} ك.ب — اضغط للتغيير</small>` : `<b>اسحب الملف هنا أو اضغط للاختيار</b><small>${hint}</small>`; };
+    inp.addEventListener('change', show);
+    ['dragenter', 'dragover'].forEach(e => z.addEventListener(e, ev => { ev.preventDefault(); z.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach(e => z.addEventListener(e, ev => { ev.preventDefault(); z.classList.remove('over'); }));
+    z.addEventListener('drop', ev => { if (ev.dataTransfer.files.length){ inp.files = ev.dataTransfer.files; inp.dispatchEvent(new Event('change', { bubbles:true })); } });
+    new MutationObserver(() => { if (!inp.value) show(); }).observe(inp, { attributes:true });
+    const f0 = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    Object.defineProperty(inp, 'value', { get(){ return f0.get.call(this); }, set(v){ f0.set.call(this, v); show(); } });
+  }
+  const run = () => document.querySelectorAll('input[type=file]').forEach(wrap);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+  new MutationObserver(run).observe(document.documentElement, { childList:true, subtree:true });
+})();
+
+/* ---------- الوضع الليلي (يتبع الجهاز تلقائياً + زر يدوي) ---------- */
+(function(){
+  const K = 'mk_theme', get = () => { try { return localStorage.getItem(K); } catch(e){ return null; } };
+  const mq = matchMedia('(prefers-color-scheme: dark)');
+  const apply = () => { const v = get(), d = v ? v === 'dark' : mq.matches; document.documentElement.classList.toggle('dark', d); document.querySelectorAll('.thm').forEach(b => b.textContent = d ? '☀️' : '🌙'); };
+  apply(); mq.addEventListener && mq.addEventListener('change', apply);
+  window.circTheme = () => { const d = !document.documentElement.classList.contains('dark'); try { localStorage.setItem(K, d ? 'dark' : 'light'); } catch(e){} apply(); };
+  const add = () => { const h = document.querySelector('.hdr, .top .nav'); if (!h || h.querySelector('.thm')) return;
+    const b = document.createElement('button'); b.className = 'thm'; b.type = 'button'; b.title = 'الوضع الليلي'; b.onclick = circTheme; h.appendChild(b); apply(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
+})();
+
+/* ---------- رمز QR للتحقق ---------- */
+function circQR(text, cell){ if (typeof qrcode !== 'function') return ''; const q = qrcode(0, 'M'); q.addData(unescape(encodeURIComponent(text))); q.make(); return q.createDataURL(cell || 4, 2); }
 
 </script>
 <script>

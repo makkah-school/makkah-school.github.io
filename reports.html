@@ -634,7 +634,18 @@ const CircX = (function(){
   const CAL_K = { exam:['📝','اختبارات','#a63d36'], event:['🎉','فعالية','#3a9a7e'], holiday:['🌴','إجازة','#2f7fa0'], meeting:['👥','اجتماع','#6b4c9a'], other:['📌','أخرى','#5b6b77'] };
   const RQ_T = { leave:'🚪 استئذان', absence:'📅 إجازة اضطرارية', maint:'🔧 بلاغ صيانة', supply:'📦 طلب وسائل/أدوات', other:'📝 أخرى' };
   const RQ_S = { pending:['⏳ قيد المراجعة','sent'], ok:['✅ مقبول','ok'], no:['❌ مرفوض','wait'] };
-  const OCC_T = { baby:'👶 مولود جديد', promo:'⭐ ترقية', retire:'🎓 تقاعد', wed:'💍 زواج', hajj:'🕋 حج', congrats:'🎉 تهنئة', condol:'🤲 عزاء' };
+  /* أنواع المناسبات: [أيقونة، الاسم، عنوان البطاقة، لون غامق، لون فاتح، خلفية، زر التفاعل، يظهر في الرئيسية تلقائياً، نصوص مقترحة] */
+  const OCC = {
+    baby:   ['👶','مولود جديد','مبارك المولود','#b02a52','#f5a3b8','#fdecef','💐 هنّئ',false,['رُزق بمولود — جعله الله من مواليد السعادة وقرّة عين لوالديه.','رُزق بمولودة — جعلها الله من مواليد السعادة وقرّة عين لوالديها.','رُزق بتوأم — بارك الله له فيهما وجعلهما من الصالحين.']],
+    promo:  ['⭐','ترقية','مبارك الترقية','#8a6116','#f1cb6b','#fdf4dc','💐 هنّئ',true,['بمناسبة ترقيته — نسأل الله له دوام التوفيق والسداد.','بمناسبة حصوله على الرتبة الجديدة — مسيرة مشرّفة وتستاهل كل خير.']],
+    retire: ['🎓','تقاعد','شكراً لعطائك','#1e3a5f','#6f9cc9','#e8eef6','🙏 اشكره',true,['شكراً لعطائك سنوات في خدمة التعليم — بالتوفيق في مرحلتك الجديدة.','بصمتك باقية في كل طالب علّمته — شكراً من القلب.']],
+    wed:    ['💍','زواج','ألف مبروك','#6b4c9a','#c4a8e8','#f3ecfa','💐 هنّئ',false,['بمناسبة زواجه — بارك الله لهما وبارك عليهما وجمع بينهما في خير.']],
+    hajj:   ['🕋','حج','حج مبرور','#1d6b4f','#7fd1ae','#e6f4ee','💐 هنّئ',false,['حجاً مبروراً وسعياً مشكوراً وذنباً مغفوراً.']],
+    achv:   ['🏆','إنجاز','إنجاز مميز','#1f6f8b','#7cc6e0','#e6f3f8','👏 بارك له',true,['لحصوله على المركز الأول — فخورون بك.','لتميّزه وتكريمه من إدارة التعليم — إنجاز يشرّف المدرسة.']],
+    condol: ['🤲','عزاء','أحسن الله عزاءه','#4f5b63','#aab4bb','#eef0f1','🤲 عزِّ',false,['أحسن الله عزاءه وغفر لفقيده وألهم أهله الصبر والسلوان.']]
+  };
+  const occOf = k => OCC[k === 'congrats' ? 'achv' : k] || OCC.achv;
+  const OCC_T = Object.fromEntries(Object.entries(OCC).map(([k, v]) => [k, v[0] + ' ' + v[1]]));
   const LIB_C = ['نماذج', 'أدلة وتعاميم', 'خطط', 'اختبارات', 'أخرى'];
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const daysTo = iso => Math.round((new Date(iso + 'T00:00') - new Date(today() + 'T00:00')) / 864e5);
@@ -643,8 +654,70 @@ const CircX = (function(){
   async function probe(paths){ const out = []; for (let i = 0; i < paths.length; i += 12) out.push(...await Promise.all(paths.slice(i, i + 12).map(g))); return out; }
   async function pollVotes(pid, staff){ const v = await probe(staff.map(t => `polls/${pid}/${t.id}.json`)); const r = {}; staff.forEach((t, i) => { if (v[i]) r[t.id] = v[i]; }); return r; }
   async function allRequests(staff){ const v = await probe(staff.map(t => `rq/${t.id}.json`)); const out = []; staff.forEach((t, i) => (v[i] || []).forEach(r => out.push(Object.assign({ sid:t.id, sname:t.name, sphone:t.phone }, r)))); return out; }
-  return { g, CAL_K, RQ_T, RQ_S, OCC_T, LIB_C, today, daysTo, cal, probe, pollVotes, allRequests };
+  /* بطاقة تهنئة صورة (1080×1080) للمشاركة في قروب المعلمين */
+  async function occCard(o, school, logo){
+    const T = occOf(o.k), cv = document.createElement('canvas'); cv.width = cv.height = 1080; const x = cv.getContext('2d');
+    try { await document.fonts.load('900 60px Tajawal'); await document.fonts.load('500 40px Tajawal'); } catch(e){}
+    const g = x.createLinearGradient(0, 0, 1080, 1080); g.addColorStop(0, T[3]); g.addColorStop(1, T[4]); x.fillStyle = g; x.fillRect(0, 0, 1080, 1080);
+    x.fillStyle = 'rgba(255,255,255,.12)'; x.beginPath(); x.arc(120, 80, 330, 0, 7); x.fill(); x.beginPath(); x.arc(1000, 1040, 260, 0, 7); x.fill();
+    x.fillStyle = 'rgba(255,255,255,.95)'; x.beginPath(); x.roundRect ? x.roundRect(70, 70, 940, 940, 48) : x.rect(70, 70, 940, 940); x.fill();
+    x.direction = 'rtl'; x.textAlign = 'center'; x.fillStyle = T[3];
+    if (logo){ try { const im = new Image(); im.src = logo; await im.decode(); const w = 230, h = w * im.height / im.width; x.save(); x.filter = 'brightness(0) saturate(100%)'; x.globalAlpha = .55; x.drawImage(im, 540 - w / 2, 120, w, h); x.restore(); } catch(e){} }
+    x.font = '150px serif'; x.fillText(T[0], 540, 400);
+    x.font = '900 76px Tajawal, sans-serif'; x.fillText(T[2], 540, 520);
+    x.fillStyle = '#123247'; x.font = '800 58px Tajawal, sans-serif'; x.fillText('أ. ' + o.name, 540, 620);
+    x.fillStyle = '#3d4b55'; x.font = '500 38px Tajawal, sans-serif';
+    const words = String(o.msg || '').split(' '), lines = []; let l = '';
+    words.forEach(w => { const t = l ? l + ' ' + w : w; if (x.measureText(t).width > 800 && l){ lines.push(l); l = w; } else l = t; }); if (l) lines.push(l);
+    lines.slice(0, 4).forEach((s, i) => x.fillText(s, 540, 710 + i * 58));
+    x.fillStyle = T[3]; x.font = '700 34px Tajawal, sans-serif'; x.fillText('أسرة ' + school, 540, 960);
+    return new Promise(ok => cv.toBlob(ok, 'image/png'));
+  }
+  async function occShare(o, school, logo){
+    const b = await occCard(o, school, logo), f = new File([b], 'تهنئة-' + o.name.split(' ')[0] + '.png', { type:'image/png' });
+    if (navigator.canShare && navigator.canShare({ files:[f] })){ try { await navigator.share({ files:[f], title: occOf(o.k)[2] }); return; } catch(e){ if (e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.name; a.click();
+  }
+  return { occCard, occShare, g, CAL_K, RQ_T, RQ_S, OCC, occOf, OCC_T, LIB_C, today, daysTo, cal, probe, pollVotes, allRequests };
 })();
+
+/* ---------- مربع رفع ملفات عربي (يستبدل «Choose File» تلقائياً) ---------- */
+(function(){
+  function wrap(inp){
+    if (inp.dataset.dz || inp.hidden || inp.closest('.dz')) return; inp.dataset.dz = '1';
+    const z = document.createElement('label'); z.className = 'dz';
+    const hint = /pdf/.test(inp.accept) && /image/.test(inp.accept) ? 'PDF أو صورة' : /pdf/.test(inp.accept) ? 'PDF' : /image/.test(inp.accept) ? 'صورة' : 'أي ملف';
+    z.innerHTML = `<span class="dz-i">📎</span><span class="dz-t"><b>اسحب الملف هنا أو اضغط للاختيار</b><small>${hint}</small></span>`;
+    inp.parentNode.insertBefore(z, inp); z.appendChild(inp); inp.classList.add('dz-in');
+    const show = () => { const f = inp.files && inp.files[0]; z.classList.toggle('has', !!f);
+      z.querySelector('.dz-t').innerHTML = f ? `<b>✓ ${Circ.esc(f.name)}</b><small>${Math.max(1, Math.round(f.size / 1024))} ك.ب — اضغط للتغيير</small>` : `<b>اسحب الملف هنا أو اضغط للاختيار</b><small>${hint}</small>`; };
+    inp.addEventListener('change', show);
+    ['dragenter', 'dragover'].forEach(e => z.addEventListener(e, ev => { ev.preventDefault(); z.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach(e => z.addEventListener(e, ev => { ev.preventDefault(); z.classList.remove('over'); }));
+    z.addEventListener('drop', ev => { if (ev.dataTransfer.files.length){ inp.files = ev.dataTransfer.files; inp.dispatchEvent(new Event('change', { bubbles:true })); } });
+    new MutationObserver(() => { if (!inp.value) show(); }).observe(inp, { attributes:true });
+    const f0 = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    Object.defineProperty(inp, 'value', { get(){ return f0.get.call(this); }, set(v){ f0.set.call(this, v); show(); } });
+  }
+  const run = () => document.querySelectorAll('input[type=file]').forEach(wrap);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+  new MutationObserver(run).observe(document.documentElement, { childList:true, subtree:true });
+})();
+
+/* ---------- الوضع الليلي (يتبع الجهاز تلقائياً + زر يدوي) ---------- */
+(function(){
+  const K = 'mk_theme', get = () => { try { return localStorage.getItem(K); } catch(e){ return null; } };
+  const mq = matchMedia('(prefers-color-scheme: dark)');
+  const apply = () => { const v = get(), d = v ? v === 'dark' : mq.matches; document.documentElement.classList.toggle('dark', d); document.querySelectorAll('.thm').forEach(b => b.textContent = d ? '☀️' : '🌙'); };
+  apply(); mq.addEventListener && mq.addEventListener('change', apply);
+  window.circTheme = () => { const d = !document.documentElement.classList.contains('dark'); try { localStorage.setItem(K, d ? 'dark' : 'light'); } catch(e){} apply(); };
+  const add = () => { const h = document.querySelector('.hdr, .top .nav'); if (!h || h.querySelector('.thm')) return;
+    const b = document.createElement('button'); b.className = 'thm'; b.type = 'button'; b.title = 'الوضع الليلي'; b.onclick = circTheme; h.appendChild(b); apply(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
+})();
+
+/* ---------- رمز QR للتحقق ---------- */
+function circQR(text, cell){ if (typeof qrcode !== 'function') return ''; const q = qrcode(0, 'M'); q.addData(unescape(encodeURIComponent(text))); q.make(); return q.createDataURL(cell || 4, 2); }
 
 </script>
 <script>
