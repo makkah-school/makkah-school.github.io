@@ -902,7 +902,7 @@ $('loginForm').onsubmit = async e => {
     const ph = Circ.phone(u); if (t && t.user !== u && ph.length >= 9){ const M = list.filter(x => x.phone && Circ.phone(x.phone) === ph && x.pw);
       if (M.length > 1){ t = null; for (const x of M) if (await Circ.checkPw(x.pw, p)){ t = x; break; } if (!t) return err('lErr', 'اسم المستخدم أو كلمة المرور غير صحيحة'); } }
     /* حساب المطوّر الشخصي: سعد سالم الزهراني يدخل بحسابه (اسم المستخدم أو الجوال) فيصبح مطوّراً */
-    const isMe = t && /سعد\s+سالم\s+الزهراني/.test(t.name);
+    const isMe = t && isSaad(t);
     if (isMe && ((t.pw && await Circ.checkPw(t.pw, p)) || await Circ.isDev(p))){
       Circ.setSession({ role:'teacher', id:t.id, name:t.name, dev:true, exp: Date.now() + 30 * 864e5 });
       if (next) location.href = next; else start(); return;
@@ -916,8 +916,11 @@ $('loginForm').onsubmit = async e => {
 };
 
 /* ---------- لوحة المعلم ---------- */
+const isSaad = t => /^(أ\.?\s*)?سعد\s+(بن\s+)?سالم(\s+\S+)*\s+الزهراني\s*$/.test(String(t && t.name || '').trim());
 async function start(){
-  const s = Circ.session('teacher'); if (!s) return;
+  let s = Circ.session('teacher'); if (!s) return;
+  /* جلسة سابقة لحساب سعد الشخصي (قبل التحديث) تُرقّى تلقائياً لمطوّر */
+  if (!s.dev){ const me0 = (await Circ.staff()).find(x => x.id === s.id); if (isSaad(me0)){ s = Object.assign({}, s, { dev:true }); Circ.setSession(s); } }
   const list = await Circ.staff();
   ME = list.find(t => t.id === s.id); STAFF = list;
   if (!ME || (!ME.pw && !s.dev)){ Circ.logout('teacher'); return; }
