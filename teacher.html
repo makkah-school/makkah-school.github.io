@@ -300,6 +300,11 @@ table.ttg td.free{color:#9aa6ad;font-weight:500}
       <div class="toolbar"><button class="btn ghost sm" onclick="printTT()">🖨️ طباعة جدولي</button></div>
     </div>
 
+    <div class="card hide" id="accCard" style="border-color:#f1c9c7">
+      <h2><span class="dot" style="background:var(--red)"></span>⚖️ مساءلات بانتظار إفادتك</h2>
+      <div id="accT"></div>
+    </div>
+
     <div class="card" id="pendCard">
       <h2><span class="dot" style="background:var(--amb)"></span>تعاميم بانتظار توقيعك</h2>
       <div id="pend"><p class="muted">⏳ جارٍ التحميل...</p></div>
@@ -666,7 +671,7 @@ function circStatus(sig, note){
 }
 
 /* ---------- الصلاحيات المفوّضة (يمنحها المدير من «المنسوبون») ---------- */
-const CIRC_PERMS = { circ:'📄 التعاميم والإعلانات', staff:'👥 المنسوبون وكلمات المرور', tt:'🗓️ رفع الجدول العام', req:'📨 الطلبات الإلكترونية (قبول/رفض)', tools:'✨ التقويم والتكريم والاستبيانات والمكتبة والمناسبات', pf:'🏆 متابعة ملفات الإنجاز', all:'⭐ صلاحيات كاملة مثل المدير' };
+const CIRC_PERMS = { circ:'📄 التعاميم والإعلانات', staff:'👥 المنسوبون وكلمات المرور', tt:'🗓️ رفع الجدول العام', req:'📨 الطلبات الإلكترونية (قبول/رفض)', tools:'✨ التقويم والتكريم والاستبيانات والمكتبة والمناسبات', pf:'🏆 متابعة ملفات الإنجاز', acc:'⚖️ المساءلات (وكيل الشؤون المدرسية)', all:'⭐ صلاحيات كاملة مثل المدير' };
 function circHasPerm(t, p){ const a = (t && t.perms) || []; return a.includes('all') || a.includes(p); }
 
 /* =====================================================================
@@ -997,6 +1002,7 @@ async function start(){
   $('tName').textContent = 'أ. ' + ME.name; $('av').textContent = ME.name.trim()[0];
   $('tUser').textContent = (ME.title ? ME.title + ' · ' : '') + 'اسم المستخدم: ' + ME.user;
   $('greet').textContent = CircMsg.greet(); dayLine();
+  accT().catch(() => {});
   const circs = (await Circ.circulars()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const sigs = await Promise.all(circs.map(c => Circ.getJSON(`c/${c.id}/sig/${ME.id}.json`).catch(() => null)));
   const pend = PEND = [], done = [];
@@ -1081,8 +1087,19 @@ function dayLine(){
 /* ---------- الإشعارات ---------- */
 let BELL = [];
 const bellKey = () => 'mk_bell_' + ME.id;
+/* المساءلات الخاصة بالمعلم */
+let ACCT = [];
+async function accT(){
+  const st = await Circ.settings(), K = st.acc && st.acc.key; if (!K) return;
+  const L = ((await Circ.getJSON(`acc/${K}/t/${ME.id}.json`).catch(() => null)) || []).filter(x => x.st === 'sent');
+  ACCT = L; const F = { '18':'تنبيه على تأخر / انصراف', '20':'مساءلة غياب' };
+  $('accCard').classList.toggle('hide', !L.length);
+  $('accT').innerHTML = L.map(x => `<a class="btn red" style="width:100%;margin-bottom:8px;justify-content:space-between" href="acc.html?a=${x.id}"><span>${F[x.form] || 'نموذج'}</span><span style="font-weight:500;font-size:.85rem">${Circ.hijri(new Date(x.at))} ← اكتب إفادتك</span></a>`).join('') + '<p class="muted" style="font-size:.85rem">افتح النموذج، واكتب أسبابك ووقّع خلال المهلة.</p>';
+  if (L.length) bellBuild().catch(() => {});
+}
 async function bellBuild(){
   const seen = +(localStorage.getItem(bellKey()) || 0), N = [], T = x => new Date(x || 0).getTime();
+  ACCT.forEach(x => N.push({ i:'⚖️', t:'نموذج مساءلة بانتظار إفادتك', at:T(x.at), go:"location.href='acc.html?a=" + x.id + "'", act:1 }));
   PEND.forEach(({ c }) => N.push({ i:c.urg ? '🔴' : '📄', t:(c.urg ? 'عاجل — ' : '') + (circKind(c) ? circKind(c).l : 'تعميم') + ' بانتظار توقيعك: ' + c.title, at:T(c.createdAt), go:"$('pendCard').scrollIntoView({behavior:'smooth'})", act:1 }));
   MYRQ.filter(r => r.st !== 'pending' && r.done).forEach(r => N.push({ i:r.st === 'ok' ? '✅' : '❌', t:`طلبك (${(CircX.RQ_T[r.type] || '').replace(/^\S+\s/, '')}) ${r.st === 'ok' ? 'تمت الموافقة عليه' : 'لم تتم الموافقة عليه'}${r.reply ? ' — ' + r.reply : ''}`, at:T(r.done), go:"$('xRq').scrollIntoView({behavior:'smooth'})" }));
   try { const P = ((await CircX.g('polls.json')) || []).filter(p => p.open); const v = await Promise.all(P.map(p => CircX.g(`polls/${p.id}/${ME.id}.json`)));

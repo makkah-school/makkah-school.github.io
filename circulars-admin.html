@@ -196,6 +196,7 @@ table.ttg td.free{color:#9aa6ad;font-weight:500}
 .hm-ring b{width:60px;height:60px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:1.05rem;color:var(--c)}
 .hm-big{font-size:2.4rem;font-weight:900;line-height:1}.hm-big small{display:block;font-size:.8rem;font-weight:700;color:#6b7680;margin:4px 0 8px}
 .hm-li{font-size:.86rem;padding:6px 0;border-top:1px dashed var(--line)}
+.acc-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.acc-row .check{flex:1 1 200px}.acc-row input[type=time]{max-width:130px}
 .lg-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0;text-align:center}.lg-tiles div{background:var(--bg);border-radius:12px;padding:10px 4px}.lg-tiles b{display:block;font-size:1.5rem;color:var(--n);line-height:1.2}.lg-tiles span{font-size:.78rem;color:var(--mut)}.lg-tiles .w b{color:var(--red)}.lg-tiles .k b{color:var(--g)}
 .lg-tabs{display:flex;gap:6px;background:var(--bg);border-radius:12px;padding:4px;margin:6px 0}.lg-tabs button{flex:1;border:0;background:transparent;border-radius:9px;padding:8px;font:inherit;font-weight:700;color:var(--mut);cursor:pointer}.lg-tabs button.on{background:#fff;color:var(--n);box-shadow:0 1px 6px rgba(0,0,0,.08)}
 .lg-t{width:100%;border-collapse:collapse;font-size:.88rem}.lg-t th,.lg-t td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}.lg-t th{color:var(--mut);font-size:.78rem}.lg-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:6px}
@@ -230,6 +231,7 @@ table.ttg td.free{color:#9aa6ad;font-weight:500}
       <button data-t="tCirc" class="on">📄 التعاميم</button>
       <button data-t="tNews">📢 الإعلانات</button>
       <button data-t="tStaff">👥 المنسوبون</button>
+      <button data-t="tAcc">⚖️ المساءلات</button>
       <button data-t="tPf">🏆 ملفات الإنجاز</button>
       <button data-t="tTT">🗓️ الجدول العام</button>
       <button data-t="tX">✨ أدوات المدرسة <span id="xBadge" class="badge wait hide" style="font-size:.7rem;padding:1px 7px"></span></button>
@@ -395,6 +397,63 @@ table.ttg td.free{color:#9aa6ad;font-weight:500}
     </div>
 
     <!-- الإعدادات -->
+    <div id="tAcc" class="hide">
+      <div class="card">
+        <h2><span class="dot"></span>⚖️ مساءلة جديدة</h2>
+        <div class="grid">
+          <div><label class="f">المنسوب</label><select id="aWho"></select></div>
+          <div><label class="f">النموذج</label>
+            <div class="toolbar" style="margin:0">
+              <label class="check"><input type="radio" name="aType" value="18" checked onchange="accTypeSet(this.value)"><span>تنبيه على تأخر / انصراف (18)</span></label>
+              <label class="check"><input type="radio" name="aType" value="20" onchange="accTypeSet(this.value)"><span>مساءلة غياب (20)</span></label>
+            </div></div>
+        </div>
+        <div id="aLate" style="margin-top:12px">
+          <div class="grid"><div><label class="f">التاريخ</label><input type="date" id="aDate"></div></div>
+          <label class="f" style="margin-top:10px">المخالفات (اختر واكتب الوقت أو الدقائق)</label>
+          <div id="aLateRows"></div>
+          <div style="margin-top:6px;font-weight:700">المجموع: <span id="aTot">0 د</span></div>
+        </div>
+        <div id="aAbs" class="hide" style="margin-top:12px">
+          <div class="grid">
+            <div><label class="f">من تاريخ</label><input type="date" id="aFrom2" onchange="accAbsDays()"></div>
+            <div><label class="f">إلى تاريخ</label><input type="date" id="aTo2" onchange="accAbsDays()"></div>
+            <div><label class="f">عدد الأيام</label><input type="number" id="aDays2" min="1"></div>
+          </div>
+          <div class="muted" style="font-size:.82rem;margin-top:4px">إذا تخللت فترة الغياب إجازة نهاية الأسبوع تُحتسب الفترة كاملة.</div>
+        </div>
+        <details style="margin-top:10px"><summary class="muted" style="cursor:pointer">بيانات إضافية للنموذج (اختياري)</summary>
+          <div class="grid" style="margin-top:8px"><div><label class="f">التخصص</label><input id="aSpec"></div><div><label class="f">المرتبة / المستوى</label><input id="aRank"></div><div><label class="f">رقم الوظيفة</label><input id="aJob"></div></div>
+          <div class="muted" style="font-size:.8rem;margin-top:4px">السجل المدني يُترك فارغاً ويُكتب باليد عند الطباعة، حفاظاً على خصوصية المنسوب.</div>
+        </details>
+        <div class="toolbar">
+          <button class="btn wa" onclick="accCreate(this,1)">📲 إنشاء وإرسال للمعلم</button>
+          <button class="btn ghost" onclick="accCreate(this,0)">إنشاء فقط</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="toolbar" style="margin:0 0 10px;justify-content:space-between"><h2 style="margin:0"><span class="dot"></span>سجل المساءلات <span id="aBadge" class="badge wait hide"></span></h2>
+          <select id="aFilter" style="max-width:220px" onchange="accList()"><option value="open">المفتوحة</option><option value="dec">بانتظار قراري</option><option value="done">المكتملة والقرارات</option><option value="all">الكل</option></select></div>
+        <div id="aList"><div class="muted">⏳ جارٍ التحميل...</div></div>
+      </div>
+      <div class="card">
+        <h2><span class="dot"></span>رصيد دقائق التأخر والخروج غير المقبولة</h2>
+        <div class="muted" style="font-size:.85rem;margin-bottom:8px">عند بلوغ 420 دقيقة (7 ساعات) يُصدر قرار حسم يوم واحد عن كل 420 دقيقة، ويُرحّل الباقي.</div>
+        <div id="aBal"></div>
+      </div>
+      <div class="card">
+        <details><summary style="cursor:pointer;font-weight:700;color:var(--n)">⚙️ بيانات النماذج</summary>
+          <div class="grid" style="margin-top:10px">
+            <div><label class="f">الإدارة</label><input id="aDept"></div>
+            <div><label class="f">مكتب التعليم</label><input id="aOffice" placeholder="مكتب التعليم بـ..."></div>
+            <div><label class="f">مهلة الإفادة (أيام)</label><input type="number" id="aDays" min="1"></div>
+          </div>
+          <label class="f" style="margin-top:10px">الاستناد النظامي في قرارات الحسم</label>
+          <input id="aLaw" placeholder="واستناداً إلى المادة (21) من نظام الخدمة المدنية، والمادة (156) من اللائحة التنفيذية للموارد البشرية">
+          <div class="toolbar"><button class="btn g" onclick="accSaveSet(this)">حفظ</button></div>
+        </details>
+      </div>
+    </div>
     <div id="tSet" class="hide">
       <div class="card">
         <h2><span class="dot"></span>بيانات المدرسة والمدير</h2>
@@ -922,7 +981,7 @@ function circStatus(sig, note){
 }
 
 /* ---------- الصلاحيات المفوّضة (يمنحها المدير من «المنسوبون») ---------- */
-const CIRC_PERMS = { circ:'📄 التعاميم والإعلانات', staff:'👥 المنسوبون وكلمات المرور', tt:'🗓️ رفع الجدول العام', req:'📨 الطلبات الإلكترونية (قبول/رفض)', tools:'✨ التقويم والتكريم والاستبيانات والمكتبة والمناسبات', pf:'🏆 متابعة ملفات الإنجاز', all:'⭐ صلاحيات كاملة مثل المدير' };
+const CIRC_PERMS = { circ:'📄 التعاميم والإعلانات', staff:'👥 المنسوبون وكلمات المرور', tt:'🗓️ رفع الجدول العام', req:'📨 الطلبات الإلكترونية (قبول/رفض)', tools:'✨ التقويم والتكريم والاستبيانات والمكتبة والمناسبات', pf:'🏆 متابعة ملفات الإنجاز', acc:'⚖️ المساءلات (وكيل الشؤون المدرسية)', all:'⭐ صلاحيات كاملة مثل المدير' };
 function circHasPerm(t, p){ const a = (t && t.perms) || []; return a.includes('all') || a.includes(p); }
 
 /* =====================================================================
@@ -1189,7 +1248,7 @@ const CircMsg = (function(){
 if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 const $ = id => document.getElementById(id);
 const S = { settings:null, staff:[], circs:[], cur:null, sigs:{}, sent:{}, filter:'all', me:{ full:true, name:'إدارة المدرسة' } };
-const TAB_PERM = { tHome:'circ|staff|tt|pf|tools|req', tCirc:'circ', tNews:'circ', tStaff:'staff', tPf:'pf', tTT:'tt', tX:'tools|req', tSet:'all' };
+const TAB_PERM = { tHome:'circ|staff|tt|pf|tools|req|acc', tCirc:'circ', tNews:'circ', tStaff:'staff', tAcc:'acc', tPf:'pf', tTT:'tt', tX:'tools|req', tSet:'all' };
 const can = p => S.me.full || String(p).split('|').some(x => circHasPerm(S.me, x));
 
 function toast(m){ const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
@@ -1249,11 +1308,12 @@ function applyPerms(){
 /* ---------- التبويبات ---------- */
 document.querySelectorAll('.tabs button[data-t]').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tabs button[data-t]').forEach(x => x.classList.toggle('on', x === b));
-  ['tHome','tCirc','tNews','tStaff','tPf','tTT','tX','tSet'].forEach(id => $(id).classList.toggle('hide', id !== b.dataset.t));
+  ['tHome','tCirc','tNews','tStaff','tAcc','tPf','tTT','tX','tSet'].forEach(id => $(id).classList.toggle('hide', id !== b.dataset.t));
   if (b.dataset.t === 'tTT') ttInit();
   if (b.dataset.t === 'tX') xInit();
   if (b.dataset.t === 'tHome') homeInit();
   if (b.dataset.t === 'tStaff') lgInit();
+  if (b.dataset.t === 'tAcc') accInit();
 });
 
 /* ---------- التعاميم ---------- */
@@ -2011,6 +2071,152 @@ function lgRemind(){
   window.LGR = ((window.LGR ?? -1) + 1) % L.length; const r = L[window.LGR], url = location.href.replace(/circulars-admin\.html.*$/, 'teacher.html');
   const msg = `السلام عليكم أ. ${lgShort(r.name)}\nنذكّرك بالدخول على بوابة ${xSchool()} لمتابعة التعاميم والإعلانات:\n${url}`;
   window.open(Circ.wa(r.phone, msg), '_blank'); toast(`رسالة ${window.LGR + 1} من ${L.length}: ${lgShort(r.name)} — اضغط الزر مرة ثانية للتالي`);
+}
+
+
+/* =====================================================================
+   ⚖️ المساءلات — إنشاء نماذج التأخر/الانصراف والغياب وقرارات الحسم
+   الملفات: acc/<مفتاح عشوائي>/index.json · r/<id>.json · t/<staffId>.json
+   ===================================================================== */
+const ACC_F = { '18':'تنبيه على تأخر / انصراف', '19':'قرار حسم ساعات تأخر وخروج', '20':'مساءلة غياب', '21':'قرار حسم غياب' };
+const ACC_LATE_K = [['am','التأخر عن بداية الدوام',1],['out','الخروج أثناء الدوام دون إذن',1],['early','الانصراف قبل نهاية الدوام',0],['class','التأخر عن دخول الحصة',2],['wait','عدم دخول حصة الانتظار',2]];
+let ACC = { idx: [], f: 'open' };
+const accP = p => `acc/${S.settings.acc.key}/${p}`;
+const accDay = d => d.toLocaleDateString('ar-SA', { weekday:'long' });
+const accMin = m => { m = +m || 0; const h = Math.floor(m / 60), r = m % 60; return h ? `${h} س${r ? ' و' + r + ' د' : ''}` : `${r} د`; };
+async function accEnsure(){
+  if (S.settings.acc && S.settings.acc.key) return;
+  const s = await Circ.settings(); S.settings = s;
+  if (!s.acc || !s.acc.key){ s.acc = Object.assign({ dept:'الإدارة العامة للتعليم بمحافظة جدة', office:'', days:7 }, s.acc || {}, { key: Circ.uid(24) }); await Circ.putJSON('settings.json', s); }
+}
+async function accInit(){
+  try {
+    await accEnsure();
+    const A = S.settings.acc;
+    $('aDept').value = A.dept || ''; $('aOffice').value = A.office || ''; $('aDays').value = A.days || 7; $('aLaw').value = A.law || '';
+    if (!$('aWho').options.length) $('aWho').innerHTML = '<option value="">اختر المنسوب...</option>' + S.staff.slice().sort((a, b) => a.name.localeCompare(b.name, 'ar')).map(t => `<option value="${t.id}">${Circ.esc(t.name)}</option>`).join('');
+    if (!$('aLateRows').children.length) $('aLateRows').innerHTML = ACC_LATE_K.map(([k, l, m]) => `<div class="acc-row" data-k="${k}"><label class="check"><input type="checkbox" class="aOn"><span>${l}</span></label>
+      ${m === 2 ? '<input class="aPer" placeholder="الحصة" style="max-width:80px">' : ''}${m ? '<input type="time" class="aFrom" title="من">' : ''}<input type="time" class="aTo" title="${m ? 'إلى' : 'وقت الانصراف'}">
+      <input type="number" class="aMin" min="0" placeholder="دقائق" style="max-width:90px"></div>`).join('');
+    $('aLateRows').oninput = e => { const r = e.target.closest('.acc-row'); if (!r) return; const f = r.querySelector('.aFrom'), t = r.querySelector('.aTo'), m = r.querySelector('.aMin');
+      if (e.target !== m && f && f.value && t.value){ const [a, b] = [f.value, t.value].map(x => x.split(':').reduce((h, mm) => h * 60 + +mm)); if (b > a) m.value = b - a; }
+      if (e.target !== r.querySelector('.aOn') && (m.value || (t && t.value))) r.querySelector('.aOn').checked = true; accTot(); };
+    accTypeSet(document.querySelector('input[name=aType]:checked').value);
+    await accLoad();
+  } catch(e){ $('aList').innerHTML = '<div class="muted">⚠️ ' + Circ.esc(e.message) + '</div>'; }
+}
+function accTot(){ let t = 0; document.querySelectorAll('#aLateRows .acc-row').forEach(r => { if (r.querySelector('.aOn').checked) t += +r.querySelector('.aMin').value || 0; }); $('aTot').textContent = accMin(t); return t; }
+function accTypeSet(v){ $('aLate').classList.toggle('hide', v !== '18'); $('aAbs').classList.toggle('hide', v !== '20'); }
+function accAbsDays(){ const a = $('aFrom2').value, b = $('aTo2').value; if (a && b){ const n = Math.round((new Date(b) - new Date(a)) / 864e5) + 1; if (n > 0) $('aDays2').value = n; } }
+async function accLoad(){
+  ACC.idx = (await Circ.getJSON(accP('index.json')).catch(() => null)) || [];
+  accList(); accBal();
+}
+function accStatus(x){
+  if (x.form === '19' || x.form === '21') return ['📌 صادر', '#1f3d55'];
+  if (x.st === 'decided') return [x.dec === 'ok' || x.dec === 'a' ? '✅ مقبول العذر' : x.dec === 'b' ? '✅ من الاضطرارية' : '⛔ غير مقبول', x.dec === 'ok' || x.dec === 'a' || x.dec === 'b' ? '#3a9a7e' : '#c0504d'];
+  if (x.st === 'replied') return ['⏳ بانتظار قرارك', '#d99a2b'];
+  return new Date(x.deadline) < new Date() ? ['⌛ انتهت المهلة', '#c0504d'] : ['✍️ بانتظار إفادة المعلم', '#6b7b88'];
+}
+function accList(){
+  const f = $('aFilter').value, L = ACC.idx.slice().sort((a, b) => b.at.localeCompare(a.at)).filter(x => f === 'all' || (f === 'open' && (x.form === '18' || x.form === '20') && x.st !== 'decided') || (f === 'dec' && x.st === 'replied') || (f === 'done' && (x.st === 'decided' || x.form === '19' || x.form === '21')));
+  const n = ACC.idx.filter(x => x.st === 'replied').length; $('aBadge').textContent = n; $('aBadge').classList.toggle('hide', !n);
+  $('aList').innerHTML = L.length ? `<div style="overflow-x:auto"><table class="lg-t"><thead><tr><th>رقم</th><th>النموذج</th><th>المنسوب</th><th>التاريخ</th><th>الحالة</th><th></th></tr></thead><tbody>${L.map(x => { const [s, c] = accStatus(x);
+    const need21 = x.form === '20' && x.st === 'decided' && x.dec === 'c' && !ACC.idx.some(y => y.form === '21' && y.ref === x.id);
+    return `<tr><td>${Circ.esc(x.no)}</td><td>${ACC_F[x.form]}${x.form === '18' ? `<br><span class="muted" style="font-size:.78rem">${accMin(x.min)}</span>` : x.form === '20' ? `<br><span class="muted" style="font-size:.78rem">${x.days} يوم</span>` : ''}</td><td>${Circ.esc(x.name)}</td><td style="white-space:nowrap">${Circ.esc(x.date || '')}</td><td style="color:${c};font-weight:700">${s}</td>
+      <td style="white-space:nowrap"><a class="btn ghost sm" href="acc.html?a=${x.id}" target="_blank">فتح</a>${need21 ? ` <button class="btn sm red" onclick="acc21('${x.id}',this)">قرار حسم (21)</button>` : ''}${S.me.full ? ` <button class="btn ghost sm" title="حذف" onclick="accDel('${x.id}',this)">🗑️</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="muted">لا توجد نماذج هنا.</div>';
+}
+/* رصيد دقائق التأخر غير المقبولة لكل منسوب */
+function accBal(){
+  const by = {};
+  ACC.idx.filter(x => x.form === '18' && x.st === 'decided' && x.dec === 'no' && !x.cut).forEach(x => { (by[x.staffId] = by[x.staffId] || { name:x.name, min:0, n:0 }); by[x.staffId].min += +x.min || 0; by[x.staffId].n++; });
+  ACC.idx.filter(x => x.form === '19' && x.carry && !ACC.idx.some(y => y.form === '19' && y.staffId === x.staffId && y.at > x.at)).forEach(x => { (by[x.staffId] = by[x.staffId] || { name:x.name, min:0, n:0 }); by[x.staffId].min += x.carry; });
+  const R = Object.entries(by).filter(([, v]) => v.min > 0).sort((a, b) => b[1].min - a[1].min);
+  $('aBal').innerHTML = R.length ? `<table class="lg-t"><thead><tr><th>المنسوب</th><th>الدقائق غير المقبولة</th><th>من 420</th><th></th></tr></thead><tbody>${R.map(([id, v]) => `<tr><td>${Circ.esc(v.name)}</td><td><b>${v.min}</b> دقيقة (${accMin(v.min)})</td>
+    <td style="min-width:110px"><div style="background:#eef3f1;border-radius:6px;height:8px"><div style="width:${Math.min(100, v.min / 4.2)}%;height:8px;border-radius:6px;background:${v.min >= 420 ? '#c0504d' : '#d99a2b'}"></div></div></td>
+    <td>${v.min >= 420 ? `<button class="btn sm red" onclick="acc19('${id}',this)">قرار حسم (19): ${Math.floor(v.min / 420)} يوم</button>` : `<span class="muted" style="font-size:.8rem">باقي ${420 - v.min} د</span>`}</td></tr>`).join('')}</tbody></table>` : '<div class="muted">لا يوجد رصيد تأخر غير مقبول.</div>';
+}
+function accNo(){ const y = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { year:'numeric' }).format(new Date()).replace(/\D/g, '').slice(0, 4), n = ACC.idx.filter(x => String(x.no || '').startsWith(y)).length + 1; return `${y}-${String(n).padStart(3, '0')}`; }
+async function accSave(r){
+  await Circ.putJSON(accP(`r/${r.id}.json`), r);
+  const sum = { id:r.id, no:r.no, form:r.form, staffId:r.staffId, name:r.name, st:r.st, at:r.createdAt, date:(r.late && r.late.date) || (r.abs && r.abs.from) || r.issuer.hijri, min:r.late ? r.late.total : (r.cut ? r.cut.minutes || 0 : 0), days:r.abs ? r.abs.days : (r.cut ? r.cut.days : 0), dec:r.decision ? r.decision.opt : null, deadline:r.deadline, ref:r.cut && r.cut.ref ? r.cut.ref.id : null, carry:r.cut ? r.cut.carry || 0 : 0 };
+  const idx = (await Circ.getJSON(accP('index.json')).catch(() => null)) || [];
+  const i = idx.findIndex(x => x.id === r.id); if (i >= 0) idx[i] = Object.assign(idx[i], sum); else idx.push(sum);
+  await Circ.putJSON(accP('index.json'), idx); ACC.idx = idx;
+  const tl = (await Circ.getJSON(accP(`t/${r.staffId}.json`)).catch(() => null)) || [];
+  const j = tl.findIndex(x => x.id === r.id), ts = { id:r.id, form:r.form, st:r.st, at:r.createdAt }; if (j >= 0) tl[j] = ts; else tl.push(ts);
+  await Circ.putJSON(accP(`t/${r.staffId}.json`), tl);
+}
+function accBase(t, form){
+  const now = new Date();
+  return { id: Circ.uid(14), no: accNo(), form, staffId: t.id, name: t.name, title: t.title || '', createdAt: now.toISOString(), createdBy: S.me.name,
+    issuer: { name: S.settings.principalName, hijri: Circ.hijri(now) }, ext: { spec: $('aSpec').value.trim(), rank: $('aRank').value.trim(), job: $('aJob').value.trim() },
+    deadline: new Date(now.getTime() + (+S.settings.acc.days || 7) * 864e5).toISOString(), st: (form === '18' || form === '20') ? 'sent' : 'issued' };
+}
+async function accCreate(btn, send){
+  const t = S.staff.find(x => x.id === $('aWho').value); if (!t) return toast('اختر المنسوب');
+  const form = document.querySelector('input[name=aType]:checked').value;
+  let r;
+  if (form === '18'){
+    const d = $('aDate').value; if (!d) return toast('حدد التاريخ');
+    const items = []; document.querySelectorAll('#aLateRows .acc-row').forEach(x => { if (!x.querySelector('.aOn').checked) return; const g = c => (x.querySelector(c) || {}).value || '';
+      items.push({ k: x.dataset.k, period: g('.aPer'), from: g('.aFrom'), to: g('.aTo'), min: +g('.aMin') || 0 }); });
+    if (!items.length) return toast('اختر نوع المخالفة');
+    if (items.some(i => !i.min)) return toast('اكتب عدد الدقائق لكل بند');
+    const dd = new Date(d + 'T12:00:00');
+    r = accBase(t, '18'); r.late = { day: accDay(dd), date: Circ.hijri(dd), g: d, items, total: items.reduce((s, i) => s + i.min, 0) };
+  } else {
+    const a = $('aFrom2').value, b = $('aTo2').value || a, n = +$('aDays2').value; if (!a || !n) return toast('حدد تاريخ الغياب وعدد الأيام');
+    const da = new Date(a + 'T12:00:00'), db = new Date(b + 'T12:00:00');
+    r = accBase(t, '20'); r.abs = { fromDay: accDay(da), from: Circ.hijri(da), toDay: accDay(db), to: Circ.hijri(db), g: [a, b], days: n };
+  }
+  await busy(btn, async () => {
+    await accSave(r);
+    toast(`✅ تم إنشاء النموذج رقم ${r.no}`);
+    if (send && t.phone){ const link = Circ.pageURL('acc.html', { a: r.id, k: t.token });
+      window.open(Circ.wa(t.phone, `المكرم الأستاذ/ ${t.name}\nالسلام عليكم ورحمة الله وبركاته\nنأمل الاطلاع على نموذج (${ACC_F[form]}) رقم ${r.no}، وكتابة إفادتك وتوقيعها خلال ${S.settings.acc.days || 7} أيام:\n${link}\n\nإدارة ${xSchool()}`), '_blank'); }
+    else if (send) toast('ما فيه رقم جوال لهذا المنسوب — يشوف النموذج في صفحته بالبوابة');
+    document.querySelectorAll('#aLateRows .acc-row').forEach(x => x.querySelectorAll('input').forEach(i => i.type === 'checkbox' ? i.checked = false : i.value = '')); accTot();
+    accList(); accBal();
+  });
+}
+async function acc19(staffId, btn){
+  const t = S.staff.find(x => x.id === staffId) || { id: staffId, name: (ACC.idx.find(x => x.staffId === staffId) || {}).name };
+  const recs = ACC.idx.filter(x => x.form === '18' && x.staffId === staffId && x.st === 'decided' && x.dec === 'no' && !x.cut);
+  const prev = ACC.idx.filter(x => x.form === '19' && x.staffId === staffId).sort((a, b) => b.at.localeCompare(a.at))[0];
+  const total = recs.reduce((s, x) => s + (+x.min || 0), 0) + (prev ? prev.carry || 0 : 0), days = Math.floor(total / 420);
+  if (!days) return toast('لم يبلغ الرصيد 420 دقيقة');
+  if (!confirm(`إصدار قرار حسم ${days} يوم على ${t.name}؟\nمجموع الدقائق ${total}، ويُرحّل ${total - days * 420} دقيقة.`)) return;
+  await busy(btn, async () => {
+    const r = accBase(t, '19'); r.cut = { minutes: days * 420, total, days, carry: total - days * 420, refs: recs.map(x => ({ id: x.id, no: x.no, date: x.date, min: x.min })) };
+    await accSave(r);
+    const idx = ACC.idx; recs.forEach(x => { const y = idx.find(z => z.id === x.id); if (y) y.cut = r.id; }); await Circ.putJSON(accP('index.json'), idx);
+    toast('✅ صدر القرار'); window.open('acc.html?a=' + r.id, '_blank'); accList(); accBal();
+  });
+}
+async function acc21(id, btn){
+  const src = await Circ.getJSON(accP(`r/${id}.json`)); if (!src) return toast('تعذّر قراءة المساءلة');
+  const n = prompt('عدد أيام الحسم:', src.abs.days); if (n === null) return; const days = Math.max(1, +n || 0);
+  await busy(btn, async () => {
+    const t = S.staff.find(x => x.id === src.staffId) || { id: src.staffId, name: src.name, title: src.title };
+    const r = accBase(t, '21'); r.ext = src.ext || r.ext; r.cut = { absDays: src.abs.days, days, from: src.abs.from, to: src.abs.to, ref: { id: src.id, no: src.no }, refs: [{ id: src.id, no: src.no, date: src.abs.from }] };
+    await accSave(r); toast('✅ صدر القرار'); window.open('acc.html?a=' + r.id, '_blank'); accList();
+  });
+}
+async function accDel(id, btn){
+  if (!confirm('حذف النموذج نهائياً؟')) return;
+  await busy(btn, async () => {
+    const x = ACC.idx.find(y => y.id === id);
+    const idx = ACC.idx.filter(y => y.id !== id); await Circ.putJSON(accP('index.json'), idx); ACC.idx = idx;
+    if (x){ const tl = ((await Circ.getJSON(accP(`t/${x.staffId}.json`)).catch(() => null)) || []).filter(y => y.id !== id); await Circ.putJSON(accP(`t/${x.staffId}.json`), tl); }
+    toast('تم الحذف'); accList(); accBal();
+  });
+}
+async function accSaveSet(btn){
+  await busy(btn, async () => {
+    const s = await Circ.settings(); s.acc = Object.assign({}, S.settings.acc, s.acc || {}, { dept: $('aDept').value.trim(), office: $('aOffice').value.trim(), days: Math.max(1, +$('aDays').value || 7), law: $('aLaw').value.trim() });
+    await Circ.putJSON('settings.json', s); S.settings = s; toast('تم الحفظ ✅');
+  });
 }
 
 /* ---------- نسخة احتياطية Excel ---------- */
