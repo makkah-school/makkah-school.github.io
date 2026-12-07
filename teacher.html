@@ -372,7 +372,7 @@ const Circ = (() => {
     const r = await fetch(`${C.SUPABASE_URL}/storage/v1/object/public/${C.BUCKET}/${P(path)}?t=${Date.now()}`, { cache:'no-store' });
     if (r.status === 400 || r.status === 404) return null;
     if (!r.ok) throw new Error('تعذّر قراءة البيانات (' + r.status + ')');
-    return r.json();
+    return JSON.parse((await r.text()).split('/object/public/reports/school-portal/').join('/object/public/school/school-portal/'));
   }
   async function putJSON(path, obj){
     if (DEMO){ lsSet(P(path), JSON.stringify(obj)); return; }
@@ -981,7 +981,12 @@ async function start(){
   devBar(s, list);
   $('qaAdmin').classList.toggle('hide', !(ME.perms || []).length && !s.dev);
   loadTT(); loadX().then(bellBuild); installHint();
-  try { if (!s.dev && localStorage.getItem('mk_seen') !== CircX.today() + ME.id){ Circ.putJSON(`seen/${ME.id}.json`, { at:new Date().toISOString() }).then(() => localStorage.setItem('mk_seen', CircX.today() + ME.id)).catch(() => {}); } } catch(e){}
+  // سجل الدخول: مرة في اليوم لكل منسوب (أول دخول، آخر دخول، عدد أيام الدخول، وأيام الدخول للإحصائية الأسبوعية)
+  try { if (!s.dev && localStorage.getItem('mk_seen') !== CircX.today() + ME.id){ (async () => {
+    const p = `seen/${ME.id}.json`, o = (await Circ.getJSON(p).catch(() => null)) || {}, now = new Date().toISOString(), d = CircX.today();
+    const days = (o.days || (o.at ? [o.at.slice(0, 10)] : [])).filter(x => x !== d); days.push(d);
+    await Circ.putJSON(p, { first: o.first || o.at || now, at: now, n: days.length, days: days.slice(-240) });
+    localStorage.setItem('mk_seen', d + ME.id); })().catch(() => {}); } } catch(e){}
   $('vLogin').classList.add('hide'); $('vApp').classList.remove('hide');
   $('tName').textContent = 'أ. ' + ME.name; $('av').textContent = ME.name.trim()[0];
   $('tUser').textContent = (ME.title ? ME.title + ' · ' : '') + 'اسم المستخدم: ' + ME.user;
