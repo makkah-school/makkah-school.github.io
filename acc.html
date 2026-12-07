@@ -204,6 +204,33 @@ table.ttg td.free{color:#9aa6ad;font-weight:500}
 .acc-sheet .sh-foot{margin-top:6mm;text-align:center;font-size:8pt;color:#888}
 .acc-status b{font-size:1.05rem}
 .check{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+
+@media screen and (max-width:820px){
+  #sheet .acc-sheet{width:auto;min-height:0;padding:14px 12px;font-size:14.5px;line-height:1.8;border-radius:12px}
+  #sheet .acc-sheet .sh-head{grid-template-columns:1fr 1fr;font-size:12px;gap:8px}
+  #sheet .acc-sheet .sh-head .c{grid-column:1/-1;order:-1}#sheet .acc-sheet .sh-head img{height:54px}
+  #sheet .acc-sheet .sh-title{font-size:16px;margin:12px 0 10px;padding:8px;border-radius:10px}
+  #sheet .acc-sheet table{margin:8px 0}
+  #sheet .acc-sheet .emp tr:first-child,#sheet .acc-sheet .kv tr:first-child{display:none}
+  #sheet .acc-sheet .emp tr,#sheet .acc-sheet .kv tr{display:block;border:1px solid #cfcfcf;border-radius:10px;overflow:hidden}
+  #sheet .acc-sheet .emp td,#sheet .acc-sheet .kv td{display:flex;justify-content:space-between;gap:10px;border:0;border-bottom:1px solid #e6e6e6;padding:7px 10px;font-size:13.5px;text-align:left}
+  #sheet .acc-sheet .emp td:last-child,#sheet .acc-sheet .kv td:last-child{border-bottom:0}
+  #sheet .acc-sheet .emp td::before,#sheet .acc-sheet .kv td::before{content:attr(data-l);font-weight:700;color:#444;text-align:right}
+  #sheet .acc-sheet .late,#sheet .acc-sheet .late tbody{display:block}
+  #sheet .acc-sheet .late tr{display:grid;grid-template-columns:26px 1fr auto;border:1px solid #d6d6d6;border-radius:10px;margin-bottom:6px;padding:6px 8px;gap:2px 6px;align-items:center}
+  #sheet .acc-sheet .late td{border:0!important;padding:0;font-size:13.5px;text-align:right!important}
+  #sheet .acc-sheet .late td:nth-child(3){grid-column:2/3;color:#555;font-size:12.5px}#sheet .acc-sheet .late td:nth-child(3):empty{display:none}
+  #sheet .acc-sheet .late td:nth-child(4){grid-column:3;grid-row:1;font-weight:700;width:auto!important}
+  #sheet .acc-sheet .late .tot{background:#f2f2f2}
+  #sheet .acc-sheet .cb{width:18px;height:18px;font-size:12px}
+  #sheet .acc-sheet .sg,#sheet .acc-sheet .sg tbody,#sheet .acc-sheet .sg tr{display:block}
+  #sheet .acc-sheet .sg td{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13.5px}
+  #sheet .acc-sheet .sg img{height:46px;margin:0}
+  #sheet .acc-sheet .dl{min-width:110px!important}
+  #sheet .acc-sheet .sec{margin-top:14px;padding-top:10px}
+  #sheet .acc-sheet .nt{font-size:12px;margin-top:12px}
+  #sheet .acc-sheet .stamp{width:70px;height:40px}
+}
 @media print{#printArea .acc-sheet{border:0;padding:0;width:auto;min-height:0}}
 </style>
 </head>
@@ -242,6 +269,7 @@ table.ttg td.free{color:#9aa6ad;font-weight:500}
       <label class="f" style="margin-top:12px">ملاحظة (اختياري)</label>
       <input type="text" id="dNote" placeholder="مثال: أرفق تقريراً طبياً معتمداً">
       <label class="check" style="margin-top:12px"><input type="checkbox" id="dSign" checked><span>أضف توقيعي الإلكتروني على النموذج</span></label>
+      <div id="dSaved" class="hide" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px"><img id="dSavedImg" alt="" style="height:60px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px"><button class="btn ghost sm" onclick="useNewSig()">توقيع جديد</button></div>
       <div id="dPadWrap">
         <p class="muted" style="margin:10px 0 6px">التوقيع:</p>
         <div class="sigbox"><canvas id="pad2"></canvas><div class="ph" id="ph2">✍️ التوقيع هنا</div></div>
@@ -903,7 +931,7 @@ function sigCell(label, name, sig, date){
 function empTable(r, extra){
   const x = r.ext || {};
   const cols = [['الاسم', r.name], ['السجل المدني', ''], ['التخصص', x.spec || r.title], ['المرتبة / المستوى', x.rank], ['رقم الوظيفة', x.job], ['العمل الحالي', SET.school]].concat(extra || []);
-  return `<table class="emp"><tr>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr><tr>${cols.map(c => `<td>${E(c[1]) || '&nbsp;'}</td>`).join('')}</tr></table>`;
+  return `<table class="emp"><tr>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr><tr>${cols.map(c => `<td data-l="${c[0]}">${E(c[1]) || '&nbsp;'}</td>`).join('')}</tr></table>`;
 }
 function sheetHTML(r){
   const F = ACC_FORMS[r.form], A = SET.acc || {};
@@ -918,7 +946,7 @@ function sheetHTML(r){
     const L = r.late || {}, items = L.items || [];
     body = empTable(r) + `<p class="to">المكرم الأستاذ / ${E(r.name)} &nbsp;&nbsp;&nbsp; وفقه الله</p><p>السلام عليكم ورحمة الله وبركاته، وبعد:</p>
       <p>إنه في يوم ${dots(L.day, 18)} الموافق ${dots(L.date, 25)} اتضح من سجل الدوام ما يلي:</p>
-      <table class="it">${Object.entries(ACC_LATE).map(([k, l]) => { const it = items.find(x => x.k === k);
+      <table class="it late">${Object.entries(ACC_LATE).map(([k, l]) => { const it = items.find(x => x.k === k);
         return `<tr><td style="width:7mm">${box(it)}</td><td>${l}${it && it.period ? ` (الحصة ${E(it.period)})` : ''}</td><td>${it && it.from ? `من ${E(it.from)}` : ''}${it && it.to ? ` إلى ${E(it.to)}` : ''}</td><td style="width:28mm">${it ? minTxt(it.min) : ''}</td></tr>`; }).join('')}
         <tr class="tot"><td></td><td colspan="2">المجموع</td><td>${minTxt(L.total)}</td></tr></table>
       <p>عليه نأمل توضيح أسباب ذلك، وإرفاق ما يؤيد عذركم.</p>` + sigCell('الرئيس المباشر', iss.name, iss.sig, iss.hijri)
@@ -929,7 +957,7 @@ function sheetHTML(r){
     const B = r.abs || {};
     body = empTable(r) + `<p class="to">المكرم الأستاذ / ${E(r.name)} &nbsp;&nbsp;&nbsp; وفقه الله</p><p>السلام عليكم ورحمة الله وبركاته، وبعد:</p>
       <p>بناءً على سجل الدوام الرسمي اتضح انقطاعك عن العمل:</p>
-      <table class="it"><tr><th>من يوم</th><th>الموافق</th><th>إلى يوم</th><th>الموافق</th><th>عدد الأيام</th></tr><tr><td>${E(B.fromDay)}</td><td>${E(B.from)}</td><td>${E(B.toDay)}</td><td>${E(B.to)}</td><td><b>${E(B.days)}</b></td></tr></table>
+      <table class="it kv"><tr><th>من يوم</th><th>الموافق</th><th>إلى يوم</th><th>الموافق</th><th>عدد الأيام</th></tr><tr><td data-l="من يوم">${E(B.fromDay)}</td><td data-l="الموافق">${E(B.from)}</td><td data-l="إلى يوم">${E(B.toDay)}</td><td data-l="الموافق">${E(B.to)}</td><td data-l="عدد الأيام"><b>${E(B.days)}</b></td></tr></table>
       <p>عليه نأمل إيضاح أسباب ذلك، وتقديم ما يؤيد عذرك خلال أسبوع من تاريخه.</p>` + sigCell('الرئيس المباشر', iss.name, iss.sig, iss.hijri)
       + `<div class="sec"><b>إفادة الموظف:</b><p>سعادة مدير المدرسة، أفيدكم أن أسباب غيابي ما يلي:</p><div class="lines">${rep ? E(rep.text).replace(/\n/g, '<br>') : '<span class="dl full"></span><span class="dl full"></span>'}</div><p>وأتعهد بتقديم ما يثبت ذلك خلال أسبوع من تاريخه.</p>${sigCell('الاسم', rep ? r.name : '', rep && rep.sig, rep && rep.hijri)}</div>
       <div class="sec"><b>قرار مدير المدرسة:</b>${Object.entries(ACC_DEC20).map(([k, l]) => `<p>${box(dec && dec.opt === k)} ${l}</p>`).join('')}${dec && dec.note ? `<p>ملاحظة: ${E(dec.note)}</p>` : ''}${sigCell('مدير المدرسة', dec ? dec.by : SET.principalName, dec && dec.sig, dec && dec.hijri)}</div>
@@ -994,7 +1022,7 @@ async function saveRec(r){
 function render(){
   $('loading').classList.add('hide'); $('vDoc').classList.remove('hide');
   $('sheet').innerHTML = sheetHTML(REC);
-  const fitSheet = () => { const sh = $('sheet').firstElementChild, w = $('sheet').parentElement.clientWidth; if (!sh) return; sh.style.zoom = ''; const k = Math.min(1, (w - 4) / sh.offsetWidth); if (k < 1) sh.style.zoom = k; };
+  const fitSheet = () => { const sh = $('sheet').firstElementChild, w = $('sheet').parentElement.clientWidth; if (!sh) return; sh.style.zoom = ''; if (window.innerWidth <= 820) return; const k = Math.min(1, (w - 4) / sh.offsetWidth); if (k < 1) sh.style.zoom = k; };
   fitSheet(); if (!window._fitOn){ window._fitOn = 1; window.addEventListener('resize', fitSheet); }
   $('stCard').innerHTML = statusHTML(REC);
   const open = REC.form === '18' || REC.form === '20';
@@ -1011,7 +1039,8 @@ function render(){
     $('decOpts').innerHTML = (REC.st === 'sent' ? '<p class="muted" style="margin-bottom:8px">⚠️ انتهت مهلة الإفادة دون رد من المعلم.</p>' : '') +
       Object.entries(O).map(([k, l]) => `<label class="check" style="margin-bottom:6px"><input type="radio" name="dOpt" value="${k}"><span>${l}</span></label>`).join('');
     setupPad('pad2', 'ph2', 2);
-    $('dSign').onchange = () => $('dPadWrap').classList.toggle('hide', !$('dSign').checked);
+    const sv = savedSig(); $('dSaved').classList.toggle('hide', !sv); $('dPadWrap').classList.toggle('hide', !!sv); if (sv) $('dSavedImg').src = sv;
+    $('dSign').onchange = () => { const v = savedSig(); $('dSaved').classList.toggle('hide', !$('dSign').checked || !v); $('dPadWrap').classList.toggle('hide', !$('dSign').checked || !!v); };
   }
   const t = STAFF.find(x => x.id === REC.staffId);
   if (ROLE === 'admin' && t && t.phone && REC.st === 'sent'){
@@ -1066,13 +1095,18 @@ async function submitReply(btn){
 }
 
 /* ---------- القرار ---------- */
+const SIG_K = 'acc_sig_v1';
+let USE_NEW = false;
+function savedSig(){ if (USE_NEW) return ''; try { return localStorage.getItem(SIG_K) || ''; } catch(e){ return ''; } }
+function useNewSig(){ USE_NEW = true; $('dSaved').classList.add('hide'); $('dPadWrap').classList.remove('hide'); setupPad('pad2', 'ph2', 2); }
 async function submitDecision(btn){
   const o = document.querySelector('input[name=dOpt]:checked'); if (!o) return toast('اختر القرار');
-  const withSig = $('dSign').checked; if (withSig && !PADS[2].ink) return toast('وقّع داخل المربع، أو ألغِ خيار التوقيع الإلكتروني');
+  const withSig = $('dSign').checked, sv = savedSig(); if (withSig && !sv && !PADS[2].ink) return toast('وقّع داخل المربع، أو ألغِ خيار التوقيع الإلكتروني');
   btn.disabled = true; btn.textContent = '⏳ جارٍ الحفظ...';
   try {
     const now = new Date();
-    REC.decision = { opt: o.value, note: $('dNote').value.trim().slice(0, 300), at: now.toISOString(), hijri: Circ.hijri(now), by: SET.principalName, sig: withSig ? padImage(2) : null };
+    REC.decision = { opt: o.value, note: $('dNote').value.trim().slice(0, 300), at: now.toISOString(), hijri: Circ.hijri(now), by: SET.principalName, sig: withSig ? (sv || padImage(2)) : null };
+    if (withSig && !sv){ try { localStorage.setItem(SIG_K, REC.decision.sig); } catch(e){} }
     REC.st = 'decided';
     await saveRec(REC);
     toast('✅ تم اعتماد القرار'); render(); scrollTo({ top: 0, behavior: 'smooth' });

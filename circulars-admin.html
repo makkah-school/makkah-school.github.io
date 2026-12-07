@@ -426,6 +426,12 @@ table.ttg td.free{color:#9aa6ad;font-weight:500}
           <div class="grid" style="margin-top:8px"><div><label class="f">التخصص</label><input id="aSpec"></div><div><label class="f">المرتبة / المستوى</label><input id="aRank"></div><div><label class="f">رقم الوظيفة</label><input id="aJob"></div></div>
           <div class="muted" style="font-size:.8rem;margin-top:4px">السجل المدني يُترك فارغاً ويُكتب باليد عند الطباعة، حفاظاً على خصوصية المنسوب.</div>
         </details>
+        <div style="margin-top:12px">
+          <label class="f">توقيع الرئيس المباشر على النموذج</label>
+          <div id="aSigSaved" class="hide" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><img id="aSigImg" alt="" style="height:60px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px"><button class="btn ghost sm" onclick="accSigReset()">تغيير التوقيع</button></div>
+          <div id="aSigNew"><div class="sigbox"><canvas id="aPad" style="height:150px"></canvas><div class="ph" id="aPh">✍️ وقّع هنا مرة وحدة، ويُحفظ في هذا الجهاز</div></div>
+            <button class="btn ghost sm" style="margin-top:6px" onclick="accPadClear()">مسح</button></div>
+        </div>
         <div class="toolbar">
           <button class="btn wa" onclick="accCreate(this,1)">📲 إنشاء وإرسال للمعلم</button>
           <button class="btn ghost" onclick="accCreate(this,0)">إنشاء فقط</button>
@@ -2080,7 +2086,7 @@ function lgRemind(){
    ===================================================================== */
 const ACC_F = { '18':'تنبيه على تأخر / انصراف', '19':'قرار حسم ساعات تأخر وخروج', '20':'مساءلة غياب', '21':'قرار حسم غياب' };
 const ACC_LATE_K = [['am','التأخر عن بداية الدوام',1],['out','الخروج أثناء الدوام دون إذن',1],['early','الانصراف قبل نهاية الدوام',0],['class','التأخر عن دخول الحصة',2],['wait','عدم دخول حصة الانتظار',2]];
-let ACC = { idx: [], f: 'open' };
+let ACC = { idx: [], f: 'open' }, ACC_ISSUER_SIG = null;
 const accP = p => `acc/${S.settings.acc.key}/${p}`;
 const accDay = d => d.toLocaleDateString('ar-SA', { weekday:'long' });
 const accMin = m => { m = +m || 0; const h = Math.floor(m / 60), r = m % 60; return h ? `${h} س${r ? ' و' + r + ' د' : ''}` : `${r} د`; };
@@ -2089,9 +2095,37 @@ async function accEnsure(){
   const s = await Circ.settings(); S.settings = s;
   if (!s.acc || !s.acc.key){ s.acc = Object.assign({ dept:'الإدارة العامة للتعليم بمحافظة جدة', office:'', days:7 }, s.acc || {}, { key: Circ.uid(24) }); await Circ.putJSON('settings.json', s); }
 }
+/* توقيع الرئيس المباشر: يُرسم مرة ويُحفظ في هذا الجهاز */
+const ACC_SIG_K = 'acc_sig_v1';
+let APAD = null;
+function accSigGet(){ try { return localStorage.getItem(ACC_SIG_K) || ''; } catch(e){ return ''; } }
+function accSigUI(){ const v = accSigGet(); $('aSigSaved').classList.toggle('hide', !v); $('aSigNew').classList.toggle('hide', !!v); if (v) $('aSigImg').src = v; else accPadSetup(); }
+function accSigReset(){ try { localStorage.removeItem(ACC_SIG_K); } catch(e){} accSigUI(); }
+function accPadSetup(){
+  const pad = $('aPad'); if (APAD && APAD.pad === pad){ APAD.fit(); return; }
+  const ctx = pad.getContext('2d'), S = APAD = { pad, ctx, ink:false };
+  S.fit = () => { const r = pad.getBoundingClientRect(), d = window.devicePixelRatio || 1; if (!r.width) return; pad.width = r.width * d; pad.height = r.height * d; ctx.setTransform(d, 0, 0, d, 0, 0); ctx.lineWidth = 2.6; ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = '#13294b'; S.ink = false; $('aPh').style.display = ''; };
+  S.fit(); let dr = false, last; const pos = e => { const r = pad.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  pad.addEventListener('pointerdown', e => { dr = true; last = pos(e); pad.setPointerCapture(e.pointerId); });
+  pad.addEventListener('pointermove', e => { if (!dr) return; const p = pos(e); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p; if (!S.ink){ S.ink = true; $('aPh').style.display = 'none'; } });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => pad.addEventListener(ev, () => dr = false));
+}
+function accPadClear(){ if (APAD) APAD.fit(); }
+function accPadImage(){
+  const { pad, ctx } = APAD, w = pad.width, h = pad.height, data = ctx.getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = 0, y1 = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] > 10){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const m = 8; x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(w, x1 + m); y1 = Math.min(h, y1 + m);
+  const sc = Math.min(1, 400 / (x1 - x0)), c = document.createElement('canvas'); c.width = (x1 - x0) * sc; c.height = (y1 - y0) * sc;
+  c.getContext('2d').drawImage(pad, x0, y0, x1 - x0, y1 - y0, 0, 0, c.width, c.height); return c.toDataURL('image/png');
+}
+function accIssuerSig(){
+  const v = accSigGet(); if (v) return v;
+  if (!APAD || !APAD.ink) return null;
+  const img = accPadImage(); try { localStorage.setItem(ACC_SIG_K, img); } catch(e){} accSigUI(); return img;
+}
 async function accInit(){
   try {
-    await accEnsure();
+    await accEnsure(); setTimeout(accSigUI, 50);
     const A = S.settings.acc;
     $('aDept').value = A.dept || ''; $('aOffice').value = A.office || ''; $('aDays').value = A.days || 7; $('aLaw').value = A.law || '';
     if (!$('aWho').options.length) $('aWho').innerHTML = '<option value="">اختر المنسوب...</option>' + S.staff.slice().sort((a, b) => a.name.localeCompare(b.name, 'ar')).map(t => `<option value="${t.id}">${Circ.esc(t.name)}</option>`).join('');
@@ -2150,12 +2184,13 @@ async function accSave(r){
 function accBase(t, form){
   const now = new Date();
   return { id: Circ.uid(14), no: accNo(), form, staffId: t.id, name: t.name, title: t.title || '', createdAt: now.toISOString(), createdBy: S.me.name,
-    issuer: { name: S.settings.principalName, hijri: Circ.hijri(now) }, ext: { spec: $('aSpec').value.trim(), rank: $('aRank').value.trim(), job: $('aJob').value.trim() },
+    issuer: { name: S.settings.principalName, hijri: Circ.hijri(now), sig: ACC_ISSUER_SIG || null }, ext: { spec: $('aSpec').value.trim(), rank: $('aRank').value.trim(), job: $('aJob').value.trim() },
     deadline: new Date(now.getTime() + (+S.settings.acc.days || 7) * 864e5).toISOString(), st: (form === '18' || form === '20') ? 'sent' : 'issued' };
 }
 async function accCreate(btn, send){
   const t = S.staff.find(x => x.id === $('aWho').value); if (!t) return toast('اختر المنسوب');
   const form = document.querySelector('input[name=aType]:checked').value;
+  ACC_ISSUER_SIG = accIssuerSig(); if (!ACC_ISSUER_SIG) return toast('وقّع في مربع توقيع الرئيس المباشر أولاً');
   let r;
   if (form === '18'){
     const d = $('aDate').value; if (!d) return toast('حدد التاريخ');
@@ -2186,6 +2221,7 @@ async function acc19(staffId, btn){
   const prev = ACC.idx.filter(x => x.form === '19' && x.staffId === staffId).sort((a, b) => b.at.localeCompare(a.at))[0];
   const total = recs.reduce((s, x) => s + (+x.min || 0), 0) + (prev ? prev.carry || 0 : 0), days = Math.floor(total / 420);
   if (!days) return toast('لم يبلغ الرصيد 420 دقيقة');
+  ACC_ISSUER_SIG = accIssuerSig(); if (!ACC_ISSUER_SIG) return toast('وقّع في مربع توقيع الرئيس المباشر (أعلى الصفحة) أولاً');
   if (!confirm(`إصدار قرار حسم ${days} يوم على ${t.name}؟\nمجموع الدقائق ${total}، ويُرحّل ${total - days * 420} دقيقة.`)) return;
   await busy(btn, async () => {
     const r = accBase(t, '19'); r.cut = { minutes: days * 420, total, days, carry: total - days * 420, refs: recs.map(x => ({ id: x.id, no: x.no, date: x.date, min: x.min })) };
@@ -2196,6 +2232,7 @@ async function acc19(staffId, btn){
 }
 async function acc21(id, btn){
   const src = await Circ.getJSON(accP(`r/${id}.json`)); if (!src) return toast('تعذّر قراءة المساءلة');
+  ACC_ISSUER_SIG = accIssuerSig(); if (!ACC_ISSUER_SIG) return toast('وقّع في مربع توقيع الرئيس المباشر (أعلى الصفحة) أولاً');
   const n = prompt('عدد أيام الحسم:', src.abs.days); if (n === null) return; const days = Math.max(1, +n || 0);
   await busy(btn, async () => {
     const t = S.staff.find(x => x.id === src.staffId) || { id: src.staffId, name: src.name, title: src.title };
