@@ -863,6 +863,17 @@ let ME, META, SET, blobCache, TOKEN = KEY;
 function toast(m){ const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
 function fail(m){ $('loading').classList.add('hide'); $('err').classList.remove('hide'); if (m) $('errMsg').textContent = m; }
 
+/* سجل الدخول للإحصائية: مرة في اليوم لكل منسوب (من أي صفحة للمعلم) */
+async function markSeen(id){
+  try {
+    if (!id) return; const d = (() => { const x = new Date(); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); })();
+    if (localStorage.getItem('mk_seen') === d + id) return;
+    const p = `seen/${id}.json`, o = (await Circ.getJSON(p).catch(() => null)) || {}, now = new Date().toISOString();
+    const days = (o.days || (o.at ? [o.at.slice(0, 10)] : [])).filter(x => x !== d); days.push(d);
+    await Circ.putJSON(p, { first: o.first || o.at || now, at: now, n: days.length, days: days.slice(-240) });
+    localStorage.setItem('mk_seen', d + id);
+  } catch(e){}
+}
 (async function init(){
   try {
     if (!CID) return fail();
@@ -878,6 +889,7 @@ function fail(m){ $('loading').classList.add('hide'); $('err').classList.remove(
       if (!ME){ const st = (await Circ.staff()).find(t => t.token === KEY); if (st) ME = { id: st.id, name: st.name }; }   // احتياط إذا لم يُنشأ ملف المفتاح
     }
     if (!ME || !META) return fail();
+    if (!(Circ.session('teacher') || {}).dev) markSeen(ME.id);
     if (META.deleted) return fail('تم إلغاء هذا التعميم من قِبل إدارة المدرسة.');
     $('school').textContent = SET.school;
     const sig = await Circ.getJSON(`c/${CID}/sig/${ME.id}.json`);

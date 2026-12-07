@@ -928,13 +928,24 @@ const hj = d => d ? Circ.hijri(new Date(d + 'T12:00:00')) : '';
 const gd = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('ar-SA-u-nu-latn-ca-gregory', { day:'numeric', month:'long', year:'numeric' }) : '';
 const blank = () => ({ profile:{}, items:[], shareKey: Circ.uid(10) });
 
+/* سجل الدخول للإحصائية: مرة في اليوم لكل منسوب (من أي صفحة للمعلم) */
+async function markSeen(id){
+  try {
+    if (!id) return; const d = (() => { const x = new Date(); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); })();
+    if (localStorage.getItem('mk_seen') === d + id) return;
+    const p = `seen/${id}.json`, o = (await Circ.getJSON(p).catch(() => null)) || {}, now = new Date().toISOString();
+    const days = (o.days || (o.at ? [o.at.slice(0, 10)] : [])).filter(x => x !== d); days.push(d);
+    await Circ.putJSON(p, { first: o.first || o.at || now, at: now, n: days.length, days: days.slice(-240) });
+    localStorage.setItem('mk_seen', d + id);
+  } catch(e){}
+}
 /* ---------- التحميل ---------- */
 (async function init(){
   try {
     const sT = Circ.session('teacher'), sA = Circ.session('admin');
     if (qs.get('view')){ MODE = 'view'; ID = qs.get('view'); }
     else if (qs.get('id') && sA){ MODE = 'admin'; ID = qs.get('id'); }
-    else if (sT){ MODE = 'own'; ID = sT.id; }
+    else if (sT){ MODE = 'own'; ID = sT.id; if (!sT.dev) markSeen(ID); }
     else { location.replace('teacher.html?next=' + encodeURIComponent('portfolio.html')); return; }
     STAFF = (await Circ.getJSON('staff.json')) || [];
     ME = STAFF.find(t => t.id === ID);

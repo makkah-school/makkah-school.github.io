@@ -935,6 +935,17 @@ let ME = null;
 function toast(m){ const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
 function togglePw(id, b){ const i = $(id); i.type = i.type === 'password' ? 'text' : 'password'; b.textContent = i.type === 'password' ? '👁️' : '🙈'; }
 function err(id, m){ const e = $(id); e.textContent = m; e.classList.toggle('on', !!m); }
+/* سجل الدخول للإحصائية: مرة في اليوم لكل منسوب (من أي صفحة للمعلم) */
+async function markSeen(id){
+  try {
+    if (!id) return; const d = (() => { const x = new Date(); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); })();
+    if (localStorage.getItem('mk_seen') === d + id) return;
+    const p = `seen/${id}.json`, o = (await Circ.getJSON(p).catch(() => null)) || {}, now = new Date().toISOString();
+    const days = (o.days || (o.at ? [o.at.slice(0, 10)] : [])).filter(x => x !== d); days.push(d);
+    await Circ.putJSON(p, { first: o.first || o.at || now, at: now, n: days.length, days: days.slice(-240) });
+    localStorage.setItem('mk_seen', d + id);
+  } catch(e){}
+}
 const next = (n => n && /^[a-z0-9-]+\.html(\?[\w=&%.-]*)?$/i.test(n) ? n : null)(new URLSearchParams(location.search).get('next'));  // صفحات الموقع فقط
 
 /* ---------- الدخول ---------- */
@@ -964,7 +975,7 @@ $('loginForm').onsubmit = async e => {
     if (!t || !t.pw) return err('lErr', t ? 'لم تُصدر لك كلمة مرور بعد. تواصل مع إدارة المدرسة.' : 'اسم المستخدم أو كلمة المرور غير صحيحة');
     if (!(await Circ.checkPw(t.pw, p))) return err('lErr', 'اسم المستخدم أو كلمة المرور غير صحيحة');
     Circ.setSession({ role:'teacher', id:t.id, name:t.name, exp: Date.now() + ($('lRem').checked ? 30 : 0.5) * 864e5 });
-    if (next) location.href = next; else start();
+    if (next){ await markSeen(t.id); location.href = next; } else start();
   } catch(ex){ err('lErr', 'تعذّر الاتصال، حاول مرة أخرى'); console.error(ex); }
   finally { b.disabled = false; b.textContent = 'تسجيل الدخول'; }
 };
@@ -981,12 +992,7 @@ async function start(){
   devBar(s, list);
   $('qaAdmin').classList.toggle('hide', !(ME.perms || []).length && !s.dev);
   loadTT(); loadX().then(bellBuild); installHint();
-  // سجل الدخول: مرة في اليوم لكل منسوب (أول دخول، آخر دخول، عدد أيام الدخول، وأيام الدخول للإحصائية الأسبوعية)
-  try { if (!s.dev && localStorage.getItem('mk_seen') !== CircX.today() + ME.id){ (async () => {
-    const p = `seen/${ME.id}.json`, o = (await Circ.getJSON(p).catch(() => null)) || {}, now = new Date().toISOString(), d = CircX.today();
-    const days = (o.days || (o.at ? [o.at.slice(0, 10)] : [])).filter(x => x !== d); days.push(d);
-    await Circ.putJSON(p, { first: o.first || o.at || now, at: now, n: days.length, days: days.slice(-240) });
-    localStorage.setItem('mk_seen', d + ME.id); })().catch(() => {}); } } catch(e){}
+  if (!s.dev) markSeen(ME.id);
   $('vLogin').classList.add('hide'); $('vApp').classList.remove('hide');
   $('tName').textContent = 'أ. ' + ME.name; $('av').textContent = ME.name.trim()[0];
   $('tUser').textContent = (ME.title ? ME.title + ' · ' : '') + 'اسم المستخدم: ' + ME.user;

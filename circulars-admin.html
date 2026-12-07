@@ -1916,8 +1916,9 @@ async function homeInit(){
   if (can('pf')) (async () => { if (!PFS){ const out = {}; const r = await CircX.probe(S.staff.map(t => `pf/${t.id}.json`)); S.staff.forEach((t, i) => out[t.id] = r[i]); PFS = out; }
     const R0 = S.staff.map(t => pfReadiness(PFS[t.id], t.title, t.model).pct), avg = Math.round(R0.reduce((a, b) => a + b, 0) / (R0.length || 1)), none = R0.filter(x => !x).length, hi = R0.filter(x => x >= 80).length;
     set('pf', `<div class="hm-row">${ring(avg, avg >= 80 ? '#3a9a7e' : avg >= 50 ? '#b26a00' : '#a63d36')}<div><div>المتوسط العام للجاهزية</div><div style="margin-top:6px">🟢 جاهز <b>${hi}</b> · ⚪ لم يبدأ <b>${none}</b></div></div></div>`); })();
-  if (can('staff')) (async () => { const seen = await CircX.probe(S.staff.map(t => `seen/${t.id}.json`)), d14 = Date.now() - 14 * 864e5;
-    const act = seen.filter(x => x && new Date(x.at) > d14).length, pw = S.staff.filter(t => t.pw).length, ph = S.staff.filter(t => t.phone).length;
+  if (can('staff')) (async () => { const L = await lgLoad(), d14 = Date.now() - 14 * 864e5;
+    const seen = L.map(r => r.last ? r : null);
+    const act = L.filter(r => r.last && new Date(r.last) > d14).length, pw = S.staff.filter(t => t.pw).length, ph = S.staff.filter(t => t.phone).length;
     const never = S.staff.filter((t, i) => t.pw && !seen[i]).slice(0, 4);
     set('st', `<div class="hm-kv"><div><b>${N}</b><span>منسوب</span></div><div><b>${pw}</b><span>لديه حساب</span></div><div><b>${act}</b><span>دخل آخر 14 يوماً</span></div><div><b>${N - ph}</b><span>بلا جوال</span></div></div>${never.length ? `<div class="muted" style="margin-top:8px;font-size:.8rem">لم يدخلوا أبداً: ${never.map(t => Circ.esc(t.name.split(' ')[0] + ' ' + t.name.split(' ').slice(-1))).join('، ')}${S.staff.filter((t, i) => t.pw && !seen[i]).length > 4 ? '…' : ''}</div>` : ''}`); })();
   if (can('tools')) (async () => { const L = (await CircX.g('polls.json')) || [], p = L[L.length - 1];
@@ -1931,7 +1932,7 @@ async function homeInit(){
 
 /* =====================================================================
    الدخول والمتابعة: من دخل ومن لم يدخل + إحصائية أسبوعية
-   (المصدر: seen/<id>.json يكتبه teacher.html مرة في اليوم)
+   (المصدر: seen/<id>.json تكتبه صفحات المعلم مرة في اليوم + تواقيع التعاميم)
    ===================================================================== */
 let LG = null, LGT = 'sum';
 const lgDay = d => { const x = new Date(d + 'T12:00:00'); return x; };
@@ -1943,12 +1944,24 @@ function lgRel(iso){ if (!iso) return 'لم يدخل'; const d = lgAgo(iso);
 const lgShort = n => { const p = String(n || '').trim().split(/\s+/); return p.length > 2 ? p[0] + ' ' + p[p.length - 1] : n; };
 async function lgInit(){
   document.querySelectorAll('#lgCard .lg-tabs button').forEach(b => b.onclick = () => { LGT = b.dataset.lg; document.querySelectorAll('#lgCard .lg-tabs button').forEach(x => x.classList.toggle('on', x === b)); lgDraw(); });
-  try {
+  try { LG = null; await lgLoad(); lgDraw(); }
+  catch(e){ $('lgBody').innerHTML = '<div class="muted">⚠️ ' + Circ.esc(e.message) + '</div>'; }
+}
+async function lgLoad(){
+  {
     const seen = await CircX.probe(S.staff.map(t => `seen/${t.id}.json`));
-    LG = S.staff.map((t, i) => { const o = seen[i] || null, days = o ? (o.days || (o.at ? [o.at.slice(0, 10)] : [])) : [];
-      return { id:t.id, name:t.name, title:t.title || '', phone:t.phone || '', acct:!!t.pw, first:o && (o.first || o.at), last:o && o.at, n:o ? (o.n || days.length || 1) : 0, days }; });
-    lgDraw();
-  } catch(e){ $('lgBody').innerHTML = '<div class="muted">⚠️ ' + Circ.esc(e.message) + '</div>'; }
+    /* التوقيع على تعميم يُحسب دخولاً كمان (يغطي من دخل من رابط التعميم قبل التحديث) — تعاميم آخر ٦٠ يوماً */
+    if (!S.circs || !S.circs.length) S.circs = (await Circ.circulars()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const recent = S.circs.filter(c => c.createdAt && Date.now() - new Date(c.createdAt).getTime() < 60 * 864e5).slice(0, 15);
+    const sigAt = {};
+    for (const c of recent) (await Circ.signatures(c.id, S.staff).catch(() => [])).forEach(g => { if (g && g.staffId && g.signedAt) (sigAt[g.staffId] = sigAt[g.staffId] || []).push(g.signedAt); });
+    const ymd = iso => { const x = new Date(iso); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+    LG = S.staff.map((t, i) => { const o = seen[i] || null, sg = sigAt[t.id] || [];
+      const days = [...new Set([...(o ? (o.days || (o.at ? [o.at.slice(0, 10)] : [])) : []), ...sg.map(ymd)])].sort();
+      const stamps = [o && o.at, ...sg].filter(Boolean).sort(), firsts = [o && (o.first || o.at), ...sg].filter(Boolean).sort();
+      return { id:t.id, name:t.name, title:t.title || '', phone:t.phone || '', acct:!!t.pw, first:firsts[0] || null, last:stamps[stamps.length - 1] || null, n:Math.max(days.length, o && o.n || 0), days }; });
+    return LG;
+  }
 }
 function lgDraw(){
   if (!LG) return; const B = $('lgBody'), L = LG, N = L.length;
