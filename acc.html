@@ -225,12 +225,17 @@ table.ttg td.free{color:#9aa6ad;font-weight:500}
   #sheet .acc-sheet .cb{width:18px;height:18px;font-size:12px}
   #sheet .acc-sheet .sg,#sheet .acc-sheet .sg tbody,#sheet .acc-sheet .sg tr{display:block}
   #sheet .acc-sheet .sg td{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13.5px}
-  #sheet .acc-sheet .sg img{height:46px;margin:0}
+  #sheet .acc-sheet .sg img{height:auto;max-height:46px;max-width:60%;margin:0}
   #sheet .acc-sheet .dl{min-width:110px!important}
   #sheet .acc-sheet .sec{margin-top:14px;padding-top:10px}
   #sheet .acc-sheet .nt{font-size:12px;margin-top:12px}
   #sheet .acc-sheet .stamp{width:70px;height:40px}
 }
+#sheet .acc-sheet .pend{color:#8a6116;background:#fdf5e6;border-radius:8px;padding:8px 10px;font-size:.9em}
+#sheet .acc-sheet #slotText textarea{width:100%;min-height:110px;border:2px solid #3a9a7e;border-radius:10px;padding:10px;font:inherit;background:#f6fbf9}
+#sheet .acc-sheet .lines:has(#slotText){border:0;padding:0}
+#sheet .acc-sheet .fillsig{margin-top:8px}
+#sheet .acc-sheet #slotSig .sigbox canvas{height:150px}
 @media print{#printArea .acc-sheet{border:0;padding:0;width:auto;min-height:0}}
 </style>
 </head>
@@ -249,15 +254,15 @@ table.ttg td.free{color:#9aa6ad;font-weight:500}
 
     <!-- إفادة المعلم -->
     <div class="card hide" id="replyBox">
-      <h2><span class="dot"></span>إفادتك</h2>
+      <h2><span class="dot"></span>إرسال الإفادة</h2>
       <p class="muted" id="replyHint" style="margin-bottom:8px"></p>
-      <textarea id="rText" rows="5" placeholder="اكتب أسباب ذلك بوضوح..."></textarea>
-      <label class="f" style="margin-top:12px">إرفاق ما يؤيد عذرك (اختياري: صورة أو PDF، حتى 5 ميجا)</label>
+      <div id="fillHold" class="hide">
+        <textarea id="rText" rows="4" placeholder="اكتب هنا أسباب ذلك بوضوح..."></textarea>
+        <div id="sigWrap"><div class="sigbox"><canvas id="pad"></canvas><div class="ph" id="ph">✍️ وقّع هنا</div></div><button class="btn ghost sm" style="margin-top:6px" onclick="clearPad()">مسح التوقيع</button></div>
+      </div>
+      <label class="f" style="margin-top:4px">إرفاق ما يؤيد عذرك (اختياري: صورة أو PDF، حتى 5 ميجا)</label>
       <input type="file" id="rFile" accept="image/*,application/pdf">
-      <p class="muted" style="margin:12px 0 6px">وقّع بإصبعك داخل المربع:</p>
-      <div class="sigbox"><canvas id="pad"></canvas><div class="ph" id="ph">✍️ التوقيع هنا</div></div>
       <div class="toolbar">
-        <button class="btn ghost" onclick="clearPad()">مسح التوقيع</button>
         <button class="btn g" style="flex:1" onclick="submitReply(this)">✅ إرسال الإفادة</button>
       </div>
     </div>
@@ -282,6 +287,7 @@ table.ttg td.free{color:#9aa6ad;font-weight:500}
       <div class="toolbar" style="margin:0">
         <button class="btn" onclick="printSheet()">🖨️ طباعة / حفظ PDF</button>
         <a class="btn wa hide" id="waT" target="_blank">📲 إرسال للمعلم بالواتساب</a>
+        <button class="btn ghost hide" id="nidBtn" onclick="fillNid(this)">🪪 تعبئة رقم الهوية</button>
         <a class="btn ghost hide" id="toAdmin" href="circulars-admin.html">→ لوحة المساءلات</a>
         <a class="btn ghost hide" id="toTeacher" href="teacher.html">→ صفحتي</a>
       </div>
@@ -896,6 +902,66 @@ const CircMsg = (function(){
 
 </script>
 <script>
+/* ---------- بيانات الهوية المشفّرة: تُشفّر في جهاز المعلم بالمفتاح العام، ولا يفتحها إلا من يملك رمز فتح البيانات ---------- */
+const PII = (() => {
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const b64 = b => { const u = new Uint8Array(b); let s = ''; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); };
+  const ub64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  async function kek(code, salt){ const base = await crypto.subtle.importKey('raw', enc.encode(String(code)), 'PBKDF2', false, ['deriveKey']); return crypto.subtle.deriveKey({ name:'PBKDF2', salt, iterations:200000, hash:'SHA-256' }, base, { name:'AES-GCM', length:256 }, false, ['encrypt', 'decrypt']); }
+  async function setup(code){
+    const kp = await crypto.subtle.generateKey({ name:'RSA-OAEP', modulusLength:2048, publicExponent:new Uint8Array([1, 0, 1]), hash:'SHA-256' }, true, ['encrypt', 'decrypt']);
+    const pub = await crypto.subtle.exportKey('jwk', kp.publicKey), pk = await crypto.subtle.exportKey('pkcs8', kp.privateKey);
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const data = await crypto.subtle.encrypt({ name:'AES-GCM', iv }, await kek(code, salt), pk);
+    return { v:1, pub, priv:{ salt:b64(salt), iv:b64(iv), data:b64(data) }, at:new Date().toISOString() };
+  }
+  async function unlock(cfg, code){
+    let pk; try { pk = await crypto.subtle.decrypt({ name:'AES-GCM', iv:ub64(cfg.priv.iv) }, await kek(code, ub64(cfg.priv.salt)), ub64(cfg.priv.data)); }
+    catch(e){ throw new Error('رمز فتح البيانات غير صحيح'); }
+    return crypto.subtle.importKey('pkcs8', pk, { name:'RSA-OAEP', hash:'SHA-256' }, false, ['decrypt']);
+  }
+  async function seal(cfg, obj){ const k = await crypto.subtle.importKey('jwk', cfg.pub, { name:'RSA-OAEP', hash:'SHA-256' }, false, ['encrypt']); return b64(await crypto.subtle.encrypt({ name:'RSA-OAEP' }, k, enc.encode(JSON.stringify(obj)))); }
+  async function open(key, c){ return JSON.parse(dec.decode(await crypto.subtle.decrypt({ name:'RSA-OAEP' }, key, ub64(c)))); }
+  async function rewrap(cfg, oldCode, newCode){
+    let pk; try { pk = await crypto.subtle.decrypt({ name:'AES-GCM', iv:ub64(cfg.priv.iv) }, await kek(oldCode, ub64(cfg.priv.salt)), ub64(cfg.priv.data)); }
+    catch(e){ throw new Error('الرمز الحالي غير صحيح'); }
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const data = await crypto.subtle.encrypt({ name:'AES-GCM', iv }, await kek(newCode, salt), pk);
+    return Object.assign({}, cfg, { priv:{ salt:b64(salt), iv:b64(iv), data:b64(data) }, at:new Date().toISOString() });
+  }
+  function validNid(n){ n = String(n || ''); if (!/^[12]\d{9}$/.test(n)) return false; let s = 0; for (let i = 0; i < 10; i++){ let d = +n[i]; if (i % 2 === 0){ d *= 2; if (d > 9) d -= 9; } s += d; } return s % 10 === 0; }
+  /* فتح المفتاح مرة في التبويب: الرمز يبقى في هذا التبويب فقط ويُمسح عند الخروج */
+  let KEY = null;
+  async function key(cfg, ask){
+    if (KEY) return KEY;
+    let code = null; try { code = sessionStorage.getItem('pii_code'); } catch(e){}
+    if (!code && ask) code = prompt('🔒 أدخل رمز فتح بيانات الهوية:');
+    if (!code) return null;
+    KEY = await unlock(cfg, code.trim()); try { sessionStorage.setItem('pii_code', code.trim()); } catch(e){}
+    return KEY;
+  }
+  return { setup, unlock, seal, open, validNid, key, rewrap, reset: () => { KEY = null; try { sessionStorage.removeItem('pii_code'); } catch(e){} } };
+})();
+
+/* ---------- الخروج التلقائي بعد 15 دقيقة بلا تفاعل ---------- */
+const IDLE = (() => {
+  const LIM = 15 * 60 * 1000, K = 'mk_act';
+  const now = () => Date.now(), last = () => { try { return +localStorage.getItem(K) || 0; } catch(e){ return 0; } };
+  let lastW = 0; const touch = () => { const t = now(); if (t - lastW > 5000){ lastW = t; try { localStorage.setItem(K, String(t)); } catch(e){} } };
+  function out(){
+    try { Circ.logout(); sessionStorage.removeItem('circ_ok'); sessionStorage.removeItem('pii_code'); } catch(e){}
+    alert('⏱️ تم تسجيل خروجك تلقائياً بعد 15 دقيقة بدون نشاط، حفاظاً على بياناتك.'); location.reload();
+  }
+  function start(){
+    if (!Circ.session()) return;
+    const l = last(); if (l && now() - l > LIM){ try { Circ.logout(); sessionStorage.removeItem('circ_ok'); sessionStorage.removeItem('pii_code'); } catch(e){} location.reload(); return; }
+    touch(); ['pointerdown', 'keydown', 'scroll', 'touchstart', 'input'].forEach(ev => addEventListener(ev, touch, { passive:true, capture:true }));
+    setInterval(() => { if (Circ.session() && now() - last() > LIM) out(); }, 20000);
+  }
+  return { start, touch };
+})();
+</script>
+<script>
 /* =====================================================================
    المساءلات — عرض النموذج الرسمي، إفادة المعلم، قرار المدير، الطباعة
    النماذج وفق الدليل الإجرائي لمدارس التعليم العام (وزارة التعليم)
@@ -903,7 +969,7 @@ const CircMsg = (function(){
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 const AID = qs.get('a'), KEY = (k => k && k !== 'null' && k !== 'undefined' ? k : null)(qs.get('k'));
-let SET, STAFF, REC, ROLE = null, ME = null, BASE = null;
+let SET, STAFF, REC, ROLE = null, ME = null, BASE = null, NID = null;
 
 const ACC_FORMS = {
   '18': { code:'و.م.ع.ن-02-02', title:'تنبيه على تأخر / انصراف' },
@@ -930,13 +996,25 @@ function sigCell(label, name, sig, date){
 }
 function empTable(r, extra){
   const x = r.ext || {};
-  const cols = [['الاسم', r.name], ['السجل المدني', ''], ['التخصص', x.spec || r.title], ['المرتبة / المستوى', x.rank], ['رقم الوظيفة', x.job], ['العمل الحالي', SET.school]].concat(extra || []);
+  const cols = [['الاسم', r.name], ['السجل المدني', NID ? NID.nid : ''], ['التخصص', x.spec || r.title], ['المرتبة / المستوى', x.rank], ['رقم الوظيفة', x.job], ['العمل الحالي', SET.school]].concat(extra || []);
   return `<table class="emp"><tr>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr><tr>${cols.map(c => `<td data-l="${c[0]}">${E(c[1]) || '&nbsp;'}</td>`).join('')}</tr></table>`;
 }
-function sheetHTML(r){
+let SHEET_MODE = 'screen';   // screen | fill | print
+function repText(rep){
+  if (rep) return E(rep.text).replace(/\n/g, '<br>');
+  if (SHEET_MODE === 'fill') return '<div id="slotText"></div>';
+  if (SHEET_MODE === 'screen') return '<div class="pend">✍️ يكتبها المعلم إلكترونياً من رابطه الخاص، ويوقّع هنا.</div>';
+  return '<span class="dl full"></span><span class="dl full"></span>';
+}
+function repSig(r, rep){
+  if (!rep && SHEET_MODE === 'fill') return `<div class="fillsig"><div>الاسم: <b>${E(r.name)}</b></div><div style="margin-top:6px">التوقيع (وقّع بإصبعك):</div><div id="slotSig"></div></div>`;
+  return sigCell('الاسم', rep ? r.name : '', rep && rep.sig, rep && rep.hijri);
+}
+function sheetHTML(r, mode){
+  SHEET_MODE = mode || 'screen';
   const F = ACC_FORMS[r.form], A = SET.acc || {};
   const head = `<div class="sh-head">
-    <div class="r">المملكة العربية السعودية<br>وزارة التعليم<br>${E(A.dept || 'الإدارة العامة للتعليم بمحافظة جدة')}<br>${E(A.office || 'مكتب التعليم ........')}<br>مدرسة: ${E(SET.school)}</div>
+    <div class="r">المملكة العربية السعودية<br>وزارة التعليم<br>${E(A.dept || 'الإدارة العامة للتعليم بمحافظة جدة')}<br>مدرسة: ${E(SET.school)}</div>
     <div class="c"><img src="moe-logo-dark.png" alt=""></div>
     <div class="l">رمز النموذج: (${F.code})<br>الرقم: ${E(r.no)}<br>التاريخ: ${E(r.issuer.hijri)}<br>المشفوعات: ${r.reply && r.reply.file ? '1' : '—'}</div>
   </div><div class="sh-title">نموذج: ${F.title}</div>`;
@@ -950,7 +1028,7 @@ function sheetHTML(r){
         return `<tr><td style="width:7mm">${box(it)}</td><td>${l}${it && it.period ? ` (الحصة ${E(it.period)})` : ''}</td><td>${it && it.from ? `من ${E(it.from)}` : ''}${it && it.to ? ` إلى ${E(it.to)}` : ''}</td><td style="width:28mm">${it ? minTxt(it.min) : ''}</td></tr>`; }).join('')}
         <tr class="tot"><td></td><td colspan="2">المجموع</td><td>${minTxt(L.total)}</td></tr></table>
       <p>عليه نأمل توضيح أسباب ذلك، وإرفاق ما يؤيد عذركم.</p>` + sigCell('الرئيس المباشر', iss.name, iss.sig, iss.hijri)
-      + `<div class="sec"><b>إفادة المعلم:</b><p>سعادة مدير المدرسة، أفيدكم أن أسباب ذلك ما يلي:</p><div class="lines">${rep ? E(rep.text).replace(/\n/g, '<br>') : '<span class="dl full"></span><span class="dl full"></span>'}</div>${sigCell('الاسم', rep ? r.name : '', rep && rep.sig, rep && rep.hijri)}</div>
+      + `<div class="sec"><b>إفادة المعلم:</b><p>سعادة مدير المدرسة، أفيدكم أن أسباب ذلك ما يلي:</p><div class="lines">${repText(rep)}</div>${repSig(r, rep)}</div>
       <div class="sec"><b>رأي مدير المدرسة:</b>${Object.entries(ACC_DEC18).map(([k, l]) => `<p>${box(dec && dec.opt === k)} ${l}</p>`).join('')}${dec && dec.note ? `<p>ملاحظة: ${E(dec.note)}</p>` : ''}${sigCell('مدير المدرسة', dec ? dec.by : SET.principalName, dec && dec.sig, dec && dec.hijri)}</div>
       <p class="nt">تُجمع دقائق التأخر والخروج المبكر غير المقبول عذرها، ويُحسم راتب يوم واحد عن كل سبع ساعات (420 دقيقة).</p>`;
   } else if (r.form === '20'){
@@ -959,7 +1037,7 @@ function sheetHTML(r){
       <p>بناءً على سجل الدوام الرسمي اتضح انقطاعك عن العمل:</p>
       <table class="it kv"><tr><th>من يوم</th><th>الموافق</th><th>إلى يوم</th><th>الموافق</th><th>عدد الأيام</th></tr><tr><td data-l="من يوم">${E(B.fromDay)}</td><td data-l="الموافق">${E(B.from)}</td><td data-l="إلى يوم">${E(B.toDay)}</td><td data-l="الموافق">${E(B.to)}</td><td data-l="عدد الأيام"><b>${E(B.days)}</b></td></tr></table>
       <p>عليه نأمل إيضاح أسباب ذلك، وتقديم ما يؤيد عذرك خلال أسبوع من تاريخه.</p>` + sigCell('الرئيس المباشر', iss.name, iss.sig, iss.hijri)
-      + `<div class="sec"><b>إفادة الموظف:</b><p>سعادة مدير المدرسة، أفيدكم أن أسباب غيابي ما يلي:</p><div class="lines">${rep ? E(rep.text).replace(/\n/g, '<br>') : '<span class="dl full"></span><span class="dl full"></span>'}</div><p>وأتعهد بتقديم ما يثبت ذلك خلال أسبوع من تاريخه.</p>${sigCell('الاسم', rep ? r.name : '', rep && rep.sig, rep && rep.hijri)}</div>
+      + `<div class="sec"><b>إفادة الموظف:</b><p>سعادة مدير المدرسة، أفيدكم أن أسباب غيابي ما يلي:</p><div class="lines">${repText(rep)}</div><p>وأتعهد بتقديم ما يثبت ذلك خلال أسبوع من تاريخه.</p>${repSig(r, rep)}</div>
       <div class="sec"><b>قرار مدير المدرسة:</b>${Object.entries(ACC_DEC20).map(([k, l]) => `<p>${box(dec && dec.opt === k)} ${l}</p>`).join('')}${dec && dec.note ? `<p>ملاحظة: ${E(dec.note)}</p>` : ''}${sigCell('مدير المدرسة', dec ? dec.by : SET.principalName, dec && dec.sig, dec && dec.hijri)}</div>
       <div class="nt"><b>ملاحظات:</b> ١- إذا تخللت فترة الغياب إجازة نهاية الأسبوع تُحتسب الفترة كاملة غياباً. ٢- على الموظف الإفادة فور تسلّمه هذا النموذج. ٣- إذا انقضت المدة المحددة دون إفادة يُستكمل النموذج ويُحسم عليه.</div>`;
   } else {
@@ -973,7 +1051,7 @@ function sheetHTML(r){
       ${(C.refs || []).length ? `<p class="nt">المساءلات المرتبطة: ${C.refs.map(x => `رقم ${E(x.no)} بتاريخ ${E(x.date)}${x.min ? ' (' + minTxt(x.min) + ')' : ''}`).join('، ')}</p>` : ''}
       ${C.carry ? `<p class="nt">يُرحَّل ${minTxt(C.carry)} لرصيد الدقائق القادم.</p>` : ''}`
       + `<table class="sg"><tr><td>الرئيس المباشر: ${dots(iss.name, 45)}</td><td>التوقيع: ${iss.sig ? `<img src="${iss.sig}" alt="">` : '<span class="dl" style="min-width:30mm"></span>'}</td><td>الختم:<span class="stamp"></span></td><td>التاريخ: ${dots(iss.hijri, 25)}</td></tr></table>
-      <div class="nt">${is19 ? '' : 'لا يُعتدّ بهذا القرار ما لم يُرفق به نموذج مساءلة الغياب. '}صورة للموظف للعلم — صورة لمكتب التعليم — صورة لملف الموظف بالمدرسة.</div>`;
+      <div class="nt">${is19 ? '' : 'لا يُعتدّ بهذا القرار ما لم يُرفق به نموذج مساءلة الغياب. '}صورة للموظف للعلم — صورة لإدارة الموارد البشرية بالإدارة العامة للتعليم — صورة لملف الموظف بالمدرسة.</div>`;
   }
   return `<div class="acc-sheet">${head}${body}<div class="sh-foot">${E(SET.school)} — بوابة المدرسة · رقم المرجع ${E(r.id)}</div></div>`;
 }
@@ -984,7 +1062,7 @@ function statusHTML(r){
   if (r.form === '19' || r.form === '21') return `<b>📌 ${ACC_FORMS[r.form].title}</b><div class="muted">صدر بتاريخ ${E(r.issuer.hijri)}.</div>`;
   if (r.st === 'decided') return `<b style="color:var(--g)">✅ اكتملت المساءلة</b><div class="muted">قرار المدير بتاريخ ${E(r.decision.hijri)}.</div>`;
   if (r.st === 'replied') return `<b style="color:var(--amb)">⏳ تم استلام إفادة المعلم — بانتظار قرار المدير</b><div class="muted">أفاد بتاريخ ${E(r.reply.hijri)}${r.reply.file ? ` · <a href="${Circ.fileURL(r.reply.file.path)}" target="_blank">📎 المرفق</a>` : ''}</div>`;
-  return `<b style="color:var(--red)">✍️ بانتظار إفادة المعلم</b><div class="muted">${left > 0 ? `المهلة: ${left === 1 ? 'يوم واحد' : left === 2 ? 'يومان' : left + (left <= 10 ? ' أيام' : ' يوماً')} (حتى ${E(Circ.hijri(dl))})` : 'انتهت مهلة الإفادة، ويحق للمدير استكمال النموذج.'}</div>`;
+  return `<b style="color:var(--red)">✍️ بانتظار إفادة المعلم</b>${ROLE === 'admin' ? '<div class="muted" style="font-size:.85rem">المعلم يكتب إفادته ويوقّع من رابطه الخاص (زر الواتساب بالأسفل) أو من صفحته في البوابة.</div>' : ''}<div class="muted">${left > 0 ? `المهلة: ${left === 1 ? 'يوم واحد' : left === 2 ? 'يومان' : left + (left <= 10 ? ' أيام' : ' يوماً')} (حتى ${E(Circ.hijri(dl))})` : 'انتهت مهلة الإفادة، ويحق للمدير استكمال النموذج.'}</div>`;
 }
 
 /* ---------- البيانات ---------- */
@@ -1004,6 +1082,7 @@ async function saveRec(r){
 /* ---------- التحميل ---------- */
 (async function init(){
   try {
+    IDLE.start();
     if (!AID) return fail();
     [SET, STAFF] = await Promise.all([Circ.settings(), Circ.staff()]);
     $('school') && ($('school').textContent = SET.school);
@@ -1021,8 +1100,11 @@ async function saveRec(r){
 
 function render(){
   $('loading').classList.add('hide'); $('vDoc').classList.remove('hide');
-  $('sheet').innerHTML = sheetHTML(REC);
-  const fitSheet = () => { const sh = $('sheet').firstElementChild, w = $('sheet').parentElement.clientWidth; if (!sh) return; sh.style.zoom = ''; if (window.innerWidth <= 820) return; const k = Math.min(1, (w - 4) / sh.offsetWidth); if (k < 1) sh.style.zoom = k; };
+  const FILL = (REC.form === '18' || REC.form === '20') && ROLE === 'teacher' && REC.st === 'sent';
+  ['rText', 'sigWrap'].forEach(id => { const n = $(id); if (n && n.closest('#sheet')) $('fillHold').appendChild(n); });
+  $('sheet').innerHTML = sheetHTML(REC, FILL ? 'fill' : 'screen');
+  if (FILL){ $('slotText').appendChild($('rText')); $('slotSig').appendChild($('sigWrap')); }
+  const fitSheet = () => { const sh = $('sheet').firstElementChild, w = $('sheet').parentElement.clientWidth; if (!sh || $('slotSig')) return; sh.style.zoom = ''; if (window.innerWidth <= 820) return; const k = Math.min(1, (w - 4) / sh.offsetWidth); if (k < 1) sh.style.zoom = k; };
   fitSheet(); if (!window._fitOn){ window._fitOn = 1; window.addEventListener('resize', fitSheet); }
   $('stCard').innerHTML = statusHTML(REC);
   const open = REC.form === '18' || REC.form === '20';
@@ -1031,7 +1113,8 @@ function render(){
   $('decBox').classList.toggle('hide', !(open && ROLE === 'admin' && (REC.st === 'replied' || (REC.st === 'sent' && late))));
   $('toAdmin').classList.toggle('hide', ROLE !== 'admin'); $('toTeacher').classList.toggle('hide', ROLE !== 'teacher');
   if (!$('replyBox').classList.contains('hide')){
-    $('replyHint').textContent = REC.form === '20' ? 'اكتب أسباب غيابك، وأرفق ما يؤيد عذرك (مثل تقرير طبي). المهلة أسبوع من تاريخ النموذج.' : 'اكتب أسباب التأخر أو الخروج، وأرفق ما يؤيد عذرك إن وجد.';
+    $('replyHint').textContent = 'بعد ما تكتب إفادتك وتوقّع داخل النموذج، أرفق ما يؤيد عذرك إن وجد، ثم اضغط إرسال.';
+    $('stCard').innerHTML += '<div style="margin-top:8px;font-weight:700;color:var(--n)">👇 اكتب إفادتك ووقّع داخل النموذج في قسم «' + (REC.form === '20' ? 'إفادة الموظف' : 'إفادة المعلم') + '»</div>';
     setupPad('pad', 'ph', 1);
   }
   if (!$('decBox').classList.contains('hide')){
@@ -1043,6 +1126,7 @@ function render(){
     $('dSign').onchange = () => { const v = savedSig(); $('dSaved').classList.toggle('hide', !$('dSign').checked || !v); $('dPadWrap').classList.toggle('hide', !$('dSign').checked || !!v); };
   }
   const t = STAFF.find(x => x.id === REC.staffId);
+  $('nidBtn').classList.toggle('hide', !(ROLE === 'admin' && !NID && t && t.pii && SET.pii && SET.pii.pub));
   if (ROLE === 'admin' && t && t.phone && REC.st === 'sent'){
     const link = Circ.pageURL('acc.html', { a: REC.id, k: t.token });
     $('waT').href = Circ.wa(t.phone, `المكرم الأستاذ/ ${t.name}\nالسلام عليكم ورحمة الله وبركاته\nنأمل الاطلاع على نموذج (${ACC_FORMS[REC.form].title}) رقم ${REC.no}، وكتابة إفادتك وتوقيعها خلال المهلة:\n${link}\n\nإدارة ${SET.school}`);
@@ -1114,7 +1198,14 @@ async function submitDecision(btn){
   finally { btn.disabled = false; btn.textContent = '✅ اعتماد القرار'; }
 }
 
-function printSheet(){ $('printArea').innerHTML = sheetHTML(REC); setTimeout(() => window.print(), 200); }
+async function fillNid(btn){
+  const t = STAFF.find(x => x.id === REC.staffId); if (!t || !t.pii) return toast('لم يُدخل المعلم بياناته بعد');
+  btn.disabled = true;
+  try { const key = await PII.key(SET.pii, true); if (!key) return; NID = await PII.open(key, t.pii.c); render(); toast('تمت تعبئة رقم الهوية (يظهر في هذه الصفحة والطباعة فقط)'); }
+  catch(e){ toast('⚠️ ' + e.message); PII.reset(); }
+  finally { btn.disabled = false; }
+}
+function printSheet(){ $('printArea').innerHTML = sheetHTML(REC, 'print'); setTimeout(() => window.print(), 200); }
 
 </script>
 </body>
