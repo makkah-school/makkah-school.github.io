@@ -242,9 +242,10 @@ table.ttg td.free{color:#9aa6ad;font-weight:500}
     <label class="f">اسم المستخدم أو رقم الجوال</label>
     <input id="lUser" type="text" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="اسم المستخدم أو رقم الجوال">
     <label class="f" style="margin-top:12px">كلمة المرور</label>
-    <div class="pw"><input id="lPass" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••••"><button type="button" onclick="togglePw('lPass',this)">👁️</button></div>
+    <div class="pw"><input id="lPass" type="password" autocomplete="current-password" placeholder="••••••"><button type="button" onclick="togglePw('lPass',this)">👁️</button></div>
     <input type="checkbox" id="lRem" class="hide"><p class="muted" style="font-size:.8rem;margin-top:6px">🔒 يتم تسجيل خروجك تلقائياً بعد 15 دقيقة بدون نشاط.</p>
     <button class="btn g" id="lBtn" style="width:100%;margin-top:16px;padding:13px">تسجيل الدخول</button>
+    <button type="button" class="btn ghost hide" id="bioBtn" style="width:100%;margin-top:8px;padding:12px" onclick="bioLogin(this)">🙂 الدخول ببصمة الوجه</button>
     <div class="err" id="lErr"></div>
     <div class="lfoot">لم تستلم بيانات الدخول أو نسيت كلمة المرور؟<br>تواصل مع إدارة المدرسة لإعادة إصدارها.<br><a href="index.html">→ العودة للبوابة الرئيسية</a></div>
   </form>
@@ -288,6 +289,7 @@ table.ttg td.free{color:#9aa6ad;font-weight:500}
         <a href="evidence.html" style="--q:#13805f"><span>📁</span>الشواهد</a>
         <button onclick="openPw()" style="--q:#5b6b77"><span>🔑</span>كلمة المرور</button>
         <button onclick="openPii(false)" style="--q:#5b6b77"><span>🪪</span>بياناتي</button>
+        <button onclick="bioToggle()" id="bioMenu" class="hide" style="--q:#5b6b77"><span>🙂</span>بصمة الوجه</button>
       </div>
     </div>
 
@@ -301,6 +303,11 @@ table.ttg td.free{color:#9aa6ad;font-weight:500}
       <div class="toolbar"><button class="btn ghost sm" onclick="printTT()">🖨️ طباعة جدولي</button></div>
     </div>
 
+    <div class="card hide" id="bioOffer" style="border-color:#bfe3d6">
+      <h2><span class="dot"></span>🙂 ادخل بنظرة</h2>
+      <p class="muted" style="margin-bottom:10px">فعّل الدخول ببصمة الوجه أو الإصبع على هذا الجهاز، وما تحتاج تكتب كلمة المرور كل مرة. البصمة تبقى في جهازك ولا تصل للبوابة.</p>
+      <div class="toolbar" style="margin:0"><button class="btn g" onclick="bioEnable(this)">تفعيل</button><button class="btn ghost" onclick="bioNo()">لاحقاً</button></div>
+    </div>
     <div class="card hide" id="accCard" style="border-color:#f1c9c7">
       <h2><span class="dot" style="background:var(--red)"></span>⚖️ مساءلات بانتظار إفادتك</h2>
       <div id="accT"></div>
@@ -991,6 +998,52 @@ const PII = (() => {
   return { setup, unlock, seal, open, validNid, key, rewrap, reset: () => { KEY = null; try { sessionStorage.removeItem('pii_code'); } catch(e){} } };
 })();
 
+/* ---------- الدخول ببصمة الوجه / الإصبع (WebAuthn) — البصمة لا تخرج من جهاز المستخدم ---------- */
+const BIO = (() => {
+  const ok = () => !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
+  const b64u = b => { const u = new Uint8Array(b); let s = ''; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  const ub64u = s => { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+  const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+  async function avail(){ if (!ok()) return false; try { return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch(e){ return false; } }
+  const devName = () => { const u = navigator.userAgent; return /iPhone/.test(u) ? 'آيفون' : /iPad/.test(u) ? 'آيباد' : /Android/.test(u) ? 'أندرويد' : /Mac/.test(u) ? 'ماك' : /Windows/.test(u) ? 'ويندوز' : 'جهاز'; };
+  async function register(uid, uname, dname){
+    const cred = await navigator.credentials.create({ publicKey: {
+      challenge: rnd(32), rp: { name: 'بوابة المدرسة', id: location.hostname },
+      user: { id: new TextEncoder().encode(String(uid)).slice(0, 64), name: String(uname || uid), displayName: String(dname || uname || uid) },
+      pubKeyCredParams: [{ type:'public-key', alg:-7 }, { type:'public-key', alg:-257 }],
+      authenticatorSelection: { authenticatorAttachment:'platform', userVerification:'required', residentKey:'preferred' }, timeout: 60000, attestation: 'none' } });
+    const r = cred.response; let pub = null, alg = -7;
+    try { if (r.getPublicKey){ const k = r.getPublicKey(); if (k) pub = b64u(k); } if (r.getPublicKeyAlgorithm) alg = r.getPublicKeyAlgorithm(); } catch(e){}
+    return { id: cred.id, pub, alg, at: new Date().toISOString(), dev: devName() };
+  }
+  function der2raw(sig){
+    const s = new Uint8Array(sig); if (s.length === 64) return s;
+    let i = 2; const rl = s[i + 1], r = s.slice(i + 2, i + 2 + rl); i = i + 2 + rl; const sl = s[i + 1], t = s.slice(i + 2, i + 2 + sl);
+    const fix = x => { while (x.length > 32 && x[0] === 0) x = x.slice(1); const o = new Uint8Array(32); o.set(x, 32 - x.length); return o; };
+    const out = new Uint8Array(64); out.set(fix(r), 0); out.set(fix(t), 32); return out;
+  }
+  async function verify(cred, rec, chal){
+    const r = cred.response, cd = JSON.parse(new TextDecoder().decode(r.clientDataJSON));
+    if (cd.type !== 'webauthn.get' || cd.challenge !== b64u(chal) || cd.origin !== location.origin) return false;
+    const ad = new Uint8Array(r.authenticatorData); if (!(ad[32] & 0x04)) return false;   // تحقق المستخدم (وجه/بصمة)
+    if (!rec.pub) return true;
+    const h = new Uint8Array(await crypto.subtle.digest('SHA-256', r.clientDataJSON)), data = new Uint8Array(ad.length + 32); data.set(ad); data.set(h, ad.length);
+    if (rec.alg === -257){ const k = await crypto.subtle.importKey('spki', ub64u(rec.pub), { name:'RSASSA-PKCS1-v1_5', hash:'SHA-256' }, false, ['verify']); return crypto.subtle.verify('RSASSA-PKCS1-v1_5', k, r.signature, data); }
+    const k = await crypto.subtle.importKey('spki', ub64u(rec.pub), { name:'ECDSA', namedCurve:'P-256' }, false, ['verify']);
+    return crypto.subtle.verify({ name:'ECDSA', hash:'SHA-256' }, k, der2raw(r.signature), data);
+  }
+  async function auth(recs){
+    const chal = rnd(32);
+    const cred = await navigator.credentials.get({ publicKey: { challenge: chal, rpId: location.hostname, allowCredentials: recs.map(x => ({ type:'public-key', id: ub64u(x.id) })), userVerification:'required', timeout: 60000 } });
+    const rec = recs.find(x => x.id === cred.id); if (!rec || !(await verify(cred, rec, chal))) throw new Error('تعذّر التحقق من البصمة');
+    return rec;
+  }
+  const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch(e){ return null; } };
+  const set = (k, v) => { try { v ? localStorage.setItem(k, JSON.stringify(v)) : localStorage.removeItem(k); } catch(e){} };
+  const msg = e => /NotAllowed|AbortError|cancel/i.test((e && (e.name + ' ' + e.message)) || '') ? 'تم الإلغاء أو انتهت المهلة' : 'تعذّر التحقق من البصمة، ادخل بكلمة المرور';
+  return { ok, avail, register, auth, get, set, msg };
+})();
+
 /* ---------- الخروج التلقائي بعد 15 دقيقة بلا تفاعل ---------- */
 const IDLE = (() => {
   const LIM = 15 * 60 * 1000, K = 'mk_act';
@@ -1039,8 +1092,8 @@ $('loginForm').onsubmit = async e => {
     if (/^(saad|سعد|0000)$/i.test(u)){
       if (!(await Circ.isDev(p))) return err('lErr', 'اسم المستخدم أو كلمة المرور غير صحيحة');
       const dv = list.find(x => /سعد\s+سالم/.test(x.name)) || list.find(x => x.pw) || list[0];
-      Circ.setSession({ role:'teacher', id:dv.id, name:dv.name, dev:true, exp: Date.now() + 0.5 * 864e5 }); IDLE.touch();
-      if (next) location.href = next; else start(); return;
+      Circ.setSession({ role:'teacher', id:dv.id, name:dv.name, dev:true, devPw:true, exp: Date.now() + 0.5 * 864e5 }); IDLE.touch();
+      if (next && !(await needSetup(dv, { devPw:true }))) location.href = next; else start(); return;
     }
     let t = Circ.findStaff(list, u);
     /* إن كان الجوال مسجلاً لأكثر من منسوب: نختار من تطابق كلمة مروره */
@@ -1048,10 +1101,9 @@ $('loginForm').onsubmit = async e => {
       if (M.length > 1){ t = null; for (const x of M) if (await Circ.checkPw(x.pw, p)){ t = x; break; } if (!t) return err('lErr', 'اسم المستخدم أو كلمة المرور غير صحيحة'); } }
     /* حساب المطوّر الشخصي: سعد سالم الزهراني يدخل بحسابه (اسم المستخدم أو الجوال) فيصبح مطوّراً */
     const isMe = t && isSaad(t);
-    if (isMe && ((t.pw && await Circ.checkPw(t.pw, p)) || await Circ.isDev(p))){
-      Circ.setSession({ role:'teacher', id:t.id, name:t.name, dev:true, exp: Date.now() + 0.5 * 864e5 }); IDLE.touch();
-      if (next) location.href = next; else start(); return;
-    }
+    if (isMe){ const own = !!(t.pw && await Circ.checkPw(t.pw, p)), dp = !own && await Circ.isDev(p);
+      if (own || dp){ Circ.setSession({ role:'teacher', id:t.id, name:t.name, dev:true, devPw:dp, exp: Date.now() + 0.5 * 864e5 }); IDLE.touch(); if (own) LOGIN_PW = p;
+        if (next && !(await needSetup(t, { devPw:dp }))) location.href = next; else start(); return; } }
     if (!t || !t.pw) return err('lErr', t ? 'لم تُصدر لك كلمة مرور بعد. تواصل مع إدارة المدرسة.' : 'اسم المستخدم أو كلمة المرور غير صحيحة');
     if (!(await Circ.checkPw(t.pw, p))) return err('lErr', 'اسم المستخدم أو كلمة المرور غير صحيحة');
     Circ.setSession({ role:'teacher', id:t.id, name:t.name, exp: Date.now() + 0.5 * 864e5 }); IDLE.touch(); LOGIN_PW = p;
@@ -1069,7 +1121,7 @@ async function start(){
   const list = await Circ.staff();
   ME = list.find(t => t.id === s.id); STAFF = list;
   IDLE.start();
-  if (!s.dev && ME && await needSetup(ME)){ firstRun(); return; }
+  if (ME && await needSetup(ME, s)){ firstRun(); return; }
   if (!ME || (!ME.pw && !s.dev)){ Circ.logout('teacher'); return; }
   devBar(s, list);
   $('qaAdmin').classList.toggle('hide', !(ME.perms || []).length && !s.dev);
@@ -1080,6 +1132,7 @@ async function start(){
   $('tUser').textContent = (ME.title ? ME.title + ' · ' : '') + 'اسم المستخدم: ' + ME.user;
   $('greet').textContent = CircMsg.greet(); dayLine();
   accT().catch(() => {});
+  bioUI().catch(() => {});
   const circs = (await Circ.circulars()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const sigs = await Promise.all(circs.map(c => Circ.getJSON(`c/${c.id}/sig/${ME.id}.json`).catch(() => null)));
   const pend = PEND = [], done = [];
@@ -1258,15 +1311,15 @@ function doLogout(){ Circ.logout('teacher'); location.reload(); }
 
 /* ---------- أول دخول: كلمة مرور جديدة + بيانات الهوية ---------- */
 let LOGIN_PW = '', FORCE = false, SETS = null;
-async function needSetup(t){
-  if (t.pw && t.pw.temp) return true;
+async function needSetup(t, s){
+  if (t.pw && t.pw.temp && !(s && s.devPw)) return true;
   if (!t.pii){ SETS = SETS || await Circ.settings(); if (SETS.pii && SETS.pii.pub) return true; }
   return false;
 }
 async function firstRun(){
   const list = await Circ.staff(); ME = list.find(x => x.id === ME.id) || ME;
   SETS = await Circ.settings();
-  if (ME.pw && ME.pw.temp){ FORCE = true; openPw(); $('pwTitle').textContent = 'أول دخول: اختر كلمة مرور جديدة';
+  if (ME.pw && ME.pw.temp && !(Circ.session('teacher') || {}).devPw){ FORCE = true; openPw(); $('pwTitle').textContent = 'أول دخول: اختر كلمة مرور جديدة';
     $('pwNote').classList.remove('hide'); if (LOGIN_PW){ $('p0').value = LOGIN_PW; $('p0w').classList.add('hide'); } return; }
   if (!ME.pii && SETS.pii && SETS.pii.pub){ openPii(true); return; }
   FORCE = false;
@@ -1300,6 +1353,48 @@ $('piiForm').onsubmit = async e => {
   finally { b.disabled = false; }
 };
 
+
+/* ---------- بصمة الوجه ---------- */
+const BIO_K = 'mk_bio';
+(async () => { const L = BIO.get(BIO_K); if (L && BIO.ok()) $('bioBtn').classList.remove('hide'); })();
+async function bioUI(){
+  const can = await BIO.avail(), L = BIO.get(BIO_K), mine = L && L.uid === ME.id && (ME.pk || []).some(x => x.id === L.id);
+  $('bioMenu').classList.toggle('hide', !can);
+  let no = null; try { no = localStorage.getItem('mk_bio_no_' + ME.id); } catch(e){}
+  $('bioOffer').classList.toggle('hide', !can || mine || !!no);
+}
+async function bioEnable(btn){
+  if (btn) btn.disabled = true;
+  try {
+    const rec = await BIO.register(ME.id, ME.user || ME.phone || ME.id, ME.name);
+    const list = await Circ.staff(), t = list.find(x => x.id === ME.id);
+    t.pk = (t.pk || []).filter(x => x.id !== rec.id).concat(rec).slice(-5); await Circ.putJSON('staff.json', list); ME = t;
+    BIO.set(BIO_K, { uid: ME.id, id: rec.id, name: ME.name.split(' ')[0] }); toast('✅ تم تفعيل الدخول ببصمة الوجه على هذا الجهاز'); bioUI();
+  } catch(e){ toast('⚠️ ' + BIO.msg(e)); }
+  finally { if (btn) btn.disabled = false; }
+}
+function bioNo(){ try { localStorage.setItem('mk_bio_no_' + ME.id, '1'); } catch(e){} $('bioOffer').classList.add('hide'); toast('تقدر تفعّلها لاحقاً من زر «بصمة الوجه»'); }
+async function bioToggle(){
+  const L = BIO.get(BIO_K), mine = L && L.uid === ME.id && (ME.pk || []).some(x => x.id === L.id);
+  if (!mine) return bioEnable();
+  if (!confirm('إيقاف الدخول ببصمة الوجه على هذا الجهاز؟')) return;
+  const list = await Circ.staff(), t = list.find(x => x.id === ME.id); t.pk = (t.pk || []).filter(x => x.id !== L.id); await Circ.putJSON('staff.json', list); ME = t;
+  BIO.set(BIO_K, null); toast('تم الإيقاف'); bioUI();
+}
+async function bioLogin(btn){
+  const L = BIO.get(BIO_K); if (!L) return;
+  btn.disabled = true; err('lErr', '');
+  try {
+    const list = await Circ.staff(), t = list.find(x => x.id === L.uid), recs = t ? (t.pk || []).filter(x => x.id === L.id) : [];
+    if (!recs.length){ BIO.set(BIO_K, null); btn.classList.add('hide'); return err('lErr', 'الدخول بالبصمة لم يعد مفعّلاً على هذا الجهاز. ادخل بكلمة المرور.'); }
+    await BIO.auth(recs);
+    const me = isSaad(t);
+    Circ.setSession({ role:'teacher', id:t.id, name:t.name, dev:me, devPw:false, bio:true, exp: Date.now() + 0.5 * 864e5 }); IDLE.touch();
+    if (next && !(await needSetup(t, {}))){ await markSeen(t.id); location.href = next; } else start();
+  } catch(e){ err('lErr', BIO.msg(e)); }
+  finally { btn.disabled = false; }
+}
+
 /* ---------- تغيير كلمة المرور ---------- */
 function openPw(){ ['p0','p1','p2'].forEach(i => $(i).value = ''); err('pErr', ''); $('pwTitle').textContent = 'تغيير كلمة المرور'; $('pwNote').classList.add('hide'); $('p0w').classList.remove('hide'); $('pwCancel').classList.toggle('hide', FORCE); $('pwModal').classList.add('on'); }
 function closePw(){ if (FORCE) return; $('pwModal').classList.remove('on'); }
@@ -1321,7 +1416,7 @@ $('pwForm').onsubmit = async e => {
   finally { b.disabled = false; }
 };
 
-if (Circ.session('teacher')){ (async () => { const s0 = Circ.session('teacher'), me0 = (await Circ.staff()).find(x => x.id === s0.id); if (next && !s0.dev && !(me0 && await needSetup(me0))) location.href = next; else start(); })(); }
+if (Circ.session('teacher')){ (async () => { const s0 = Circ.session('teacher'), me0 = (await Circ.staff()).find(x => x.id === s0.id); if (next && !(me0 && await needSetup(me0, s0))) location.href = next; else start(); })(); }
 </script>
 </body>
 </html>
